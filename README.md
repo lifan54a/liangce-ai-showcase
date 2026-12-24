@@ -39,7 +39,7 @@
 
 请更新封面、页数、翻页、动态素材和 PPTX 下载入口，先提供预览，并检查桌面、手机、全屏、视频进度拖动和动图。告诉我具体改了哪些文件、哪些效果已验证、哪些仍需核对。
 
-等我明确说「上传」再按 README 上传 GitHub Release 并同步至 COS。等我明确说「切换上线」再推送正式站的版本修改。提交标题和说明用中文，保留上一版用于回退。
+等我明确说「上传」再按 README 上传 GitHub Release。等我明确说「切换上线」再推送正式站的版本修改，Actions 会先同步 COS 再发布首页。提交标题和说明用中文，保留上一版用于回退。
 ```
 
 ### 修改网页内容
@@ -86,17 +86,16 @@ assets/
 ```mermaid
 flowchart LR
     Local["本地修改与预览"] --> Main["批准后推送 GitHub main"]
-    Main --> Deploy["GitHub Actions 增量部署"]
+    Main --> Deploy["GitHub Actions 核对 PPT 并增量部署"]
     Main --> Pages["GitHub Pages"]
     Deploy --> COS["腾讯云 COS 香港私有桶"]
-    Release["GitHub Release PPT 附件"] -.-> Sync["手动运行 PPT 同步"]
-    Sync -.-> COS
+    Release["GitHub Release PPT 附件"] --> Deploy
     User["电脑、手机或微信"] --> DNS["showcase.liangce.ai · Cloudflare DNS"]
     DNS --> CDN["腾讯云境外 CDN"]
     CDN -->|缓存未命中时 HTTPS 鉴权回源| COS
 ```
 
-- **网站代码**　推送 `main` 后，[现有 COS 部署流程](https://github.com/lifan54a/liangce-ai-showcase/actions/workflows/deploy-cos.yml) 使用 [部署脚本](https://github.com/lifan54a/liangce-ai-showcase/blob/main/.github/scripts/deploy_cos.py) 增量上传，首页最后更新。部署脚本不删除桶内对象，PPT 独立版本目录可以保留用于回退。
+- **网站代码**　推送 `main` 后，[COS 部署流程](https://github.com/lifan54a/liangce-ai-showcase/actions/workflows/deploy-cos.yml) 先检查首页选定的 PPT Release，缺少资源时自动从 GitHub 同步到 COS。校验通过后才增量发布网页，首页最后更新。已同步的版本无需重复上传，旧版目录可用于回退。
 - **存储和访问**　源站为香港 `ap-hongkong` 的 `liangce-demo-1301008423`，桶保持私有读写。正式域名通过 Cloudflare DNS 指向腾讯云境外 CDN，CDN 未命中时通过 HTTPS 鉴权回源。对外共享正式域名，日常发布无需改 DNS 或开放桶权限。
 - **发布授权**　获得明确授权后再提交和推送，提交标题与说明默认用中文。发布后在 Actions 查看运行结果，并打开正式网站确认更新。
 - **上传凭据**　Actions 使用 GitHub 的 `showcase` 环境，`COS_BUCKET`、`COS_REGION` 为环境变量，`COS_SECRET_ID`、`COS_SECRET_KEY` 为 Secrets。按组织权限配置协作者，提交代码或准备附件的人员无需知道 COS 密钥。
@@ -104,7 +103,7 @@ flowchart LR
 
 ## 通过 GitHub 发布 PPT
 
-首次启用时，将 `.github/workflows/sync-ppt-release.yml` 和 `.github/scripts/ppt_release.py` 合入 `main`，并验证 Actions 能同步到 COS。
+新版 PPT 附件先发布为 GitHub Release。获准上线后，把首页 `data-ppt-release` 切到该标签并推送 `main`。自动部署会在更新首页前完成 COS 同步。另有手动同步流程，可用于提前准备和验证附件。
 
 PPTX 原件与在线翻阅所需的高清页面、视频和 GIF 作为 Release 附件上传。PDF 可以用于本地导出页面，无需作为发布附件保留。GitHub 普通 Git 提交的单文件上限为 100 MiB，Release 单附件须小于 2 GiB。参见 [GitHub 大文件限制](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github) 和 [Release 附件限制](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)。
 
@@ -148,26 +147,24 @@ if ($LASTEXITCODE -ne 0) { throw "上传清单失败" }
 
 清单包含附件原名、落盘路径、大小和 SHA-256。上传中断时保留草稿，核对已上传的附件后补齐缺项。仓库公开时，发布 Release 即可对外访问附件，须先确认资料允许公开。
 
-### 3. 发布 Release 并同步到 COS
+### 3. 发布 Release
 
-获准公开后，发布 Release。到 **Actions → 同步 PPT 发布附件到 COS → Run workflow**，选择 `main`，填写同一 Release 标签并运行。也可以直接执行
+获准公开后，发布 Release。
 
 ```powershell
 gh release edit $tag --repo $repo --draft=false
 if ($LASTEXITCODE -ne 0) { throw "发布 Release 失败" }
-gh workflow run sync-ppt-release.yml --repo $repo --ref main -f "release_tag=$tag"
-if ($LASTEXITCODE -ne 0) { throw "启动 COS 同步失败" }
 ```
 
-如 `showcase` 环境配置了审批，请由有权限的人员批准。同步流程先校验附件，再保留原目录结构上传到 `company-ppt/<版本>/`。日志出现 `Ready: company-ppt/<版本>/ppt-manifest.json` 表示该版本资源已同步。重新运行会跳过已校验的对象，遇到同路径内容不符会停止。
+如需在上线前把附件预存到 COS，可打开 **Actions → 同步 PPT 发布附件到 COS → Run workflow**，在 `main` 分支填写相同的 Release 标签。同步流程先校验附件，再上传到 `company-ppt/<版本>/`，日志中的 `Ready` 表示该版本可供部署使用。
 
-### 4. 单独切换正式网站版本
+### 4. 推送并自动上线
 
-同步工作流只写入指定版本目录。**官网播放器不会随 Release 自动切换。** 验证资源可访问并获得切换授权后，再提交站点代码。
+发布 Release 后，先在本地核对网页。获得上线授权后，将新版网页配置推送到 `main`，这次推送会同时触发素材同步和正式站切换。
 
-- 更新 `index.html` 的封面、页数提示、下载入口，`app.js` 的页数和逐页图片来源，以及 `slide-motion-data.js` 的动图、视频、封面和位置。所有新版 PPT 文件引用应指向同一正式站版本目录。若旧版使用分片下载，检查这些入口是否仍指向旧清单。
-- 切换前通过正式域名检查新版的页面、GIF、视频和 PPTX 原件，确认视频可以拖动进度。
-- 获准后推送改动并查看常规 COS 部署结果。正式站验收包括首末页、全屏、左右键和滑动、GIF、视频声音和下载。若旧入口仍出现在正式站，先比对线上首页和脚本响应，再检查 CDN 缓存。
+- 更新 `index.html` 的 `data-ppt-release`、封面、页数和 PPTX 下载入口，更新 `app.js` 的页标题和逐页图片规则，以及 `slide-motion-data.js` 的动图、视频、封面和位置。源码里的 PPT 资源沿用本地相对路径，正式站部署时会指向选定的 COS 版本目录。
+- 如果 Release 缺失、仍为草稿，或资源校验失败，部署任务会停止，并保留现有正式首页。遇到同一版本目录已有不同文件，应为改动创建新修订标签。
+- 正式站验收包括首末页、全屏、左右键和滑动、GIF、视频声音、拖动进度和 PPTX 下载。若仍看到旧版，先看 Actions 日志，再核对正式站响应和 CDN 缓存。
 - 回退时将站点引用切回上一个已验证的版本目录，经确认后重新部署。保留旧版文件供回退，无需覆盖或删除。
 
 ## PPT 保真与换版

@@ -39,11 +39,17 @@ const cases = [
 ];
 const categoryLabels = { design: "设计", private: "私域运营", ecommerce: "电商运营", legal: "法务", finance: "财务 / ERP", operations: "社群运营", hr: "人事", aigc: "AIGC 创意" };
 const aiVideoWorks = [{"id":"ai-video-hunjan","sourceId":"hunjan","title":"混剪成片","kind":"film","label":"混剪投流","category":"aigc","description":"开头保留真人实拍原声，中段串联产品与试色画面，并合成配音与字幕。","duration":44.907007,"poster":"assets/ai-video/posters/hunjan.jpg?v=5b8e12c6","videoPath":"assets/ai-video/videos/hunjan.mp4"},{"id":"ai-video-aipian","sourceId":"aipian","title":"带货成片","kind":"film","label":"带货种草","category":"aigc","description":"以痛点开场、闺蜜安利、盘面展示和妆效收尾组织叙事，字幕已合成。","duration":30.08,"poster":"assets/ai-video/posters/aipian.jpg?v=3231572b","videoPath":"assets/ai-video/videos/aipian.mp4"},{"id":"ai-video-guanggao","sourceId":"guanggao","title":"产品成片","kind":"film","label":"产品展示","category":"aigc","description":"在窗边自然光场景中，交替呈现模特特写与产品盘面，搭配纯音乐。","duration":15.071995,"poster":"assets/ai-video/posters/guanggao.jpg?v=7647ed49","videoPath":"assets/ai-video/videos/guanggao.mp4"},{"id":"ai-video-kt01","sourceId":"kt01","title":"云上猫咪 · 彩虹","kind":"idea","label":"创意脑洞","category":"aigc","description":"AI 开头素材 · 创意脑洞 · 云上猫咪 · 彩虹","duration":15.071995,"poster":"assets/ai-video/posters/kt01.jpg?v=77679aca","videoPath":"assets/ai-video/videos/kt01.mp4"},{"id":"ai-video-kt02","sourceId":"kt02","title":"老爷爷举盘 · 彩虹","kind":"idea","label":"创意脑洞","category":"aigc","description":"AI 开头素材 · 创意脑洞 · 老爷爷举盘 · 彩虹","duration":15.071995,"poster":"assets/ai-video/posters/kt02.jpg?v=f2956ed5","videoPath":"assets/ai-video/videos/kt02.mp4"},{"id":"ai-video-kt03","sourceId":"kt03","title":"三花猫 · 液体腮红","kind":"scene","label":"场景带货","category":"aigc","description":"AI 开头素材 · 场景带货 · 三花猫 · 液体腮红","duration":15.071995,"poster":"assets/ai-video/posters/kt03.jpg?v=555ecf93","videoPath":"assets/ai-video/videos/kt03.mp4"},{"id":"ai-video-kt04","sourceId":"kt04","title":"水粉腮红 · 剧情反转","kind":"scene","label":"场景带货","category":"aigc","description":"AI 开头素材 · 场景带货 · 水粉腮红 · 剧情反转","duration":20.066667,"poster":"assets/ai-video/posters/kt04.jpg?v=aa984907","videoPath":"assets/ai-video/videos/kt04.mp4"},{"id":"ai-video-kt05","sourceId":"kt05","title":"化妆间后台","kind":"scene","label":"场景带货","category":"aigc","description":"AI 开头素材 · 场景带货 · 化妆间后台","duration":15.071995,"poster":"assets/ai-video/posters/kt05.jpg?v=c25bc508","videoPath":"assets/ai-video/videos/kt05.mp4"},{"id":"ai-video-kt06","sourceId":"kt06","title":"韩风双人对话","kind":"scene","label":"场景带货","category":"aigc","description":"AI 开头素材 · 场景带货 · 韩风双人对话","duration":20.066667,"poster":"assets/ai-video/posters/kt06.jpg?v=9151c574","videoPath":"assets/ai-video/videos/kt06.mp4"},{"id":"ai-video-kt07","sourceId":"kt07","title":"这个脸，我化不了","kind":"plot","label":"反差剧情","category":"aigc","description":"AI 开头素材 · 反差剧情 · 这个脸，我化不了","duration":15.071995,"poster":"assets/ai-video/posters/kt07.jpg?v=2a9268f2","videoPath":"assets/ai-video/videos/kt07.mp4"},{"id":"ai-video-kt08","sourceId":"kt08","title":"产品抛接 · 韩模","kind":"product","label":"产品特写","category":"aigc","description":"AI 开头素材 · 产品特写 · 产品抛接 · 韩模","duration":7.071995,"poster":"assets/ai-video/posters/kt08.jpg?v=2aaebf98","videoPath":"assets/ai-video/videos/kt08.mp4"},{"id":"ai-video-kt09","sourceId":"kt09","title":"眼影当腮红 · 血色","kind":"plot","label":"反差剧情","category":"aigc","description":"AI 开头素材 · 反差剧情 · 眼影当腮红 · 血色","duration":14.837007,"poster":"assets/ai-video/posters/kt09.jpg?v=bf9d063c","videoPath":"assets/ai-video/videos/kt09.mp4"},{"id":"ai-video-kt10","sourceId":"kt10","title":"这盘，扔了 · 反差","kind":"plot","label":"反差剧情","category":"aigc","description":"AI 开头素材 · 反差剧情 · 这盘，扔了 · 反差","duration":20.066667,"poster":"assets/ai-video/posters/kt10.jpg?v=f5ccd7cc","videoPath":"assets/ai-video/videos/kt10.mp4"}];
-const slideTitles = ["让AI融入企业","创始人背景","依然品牌运营集团","从 IT 部到 AI 部","WAIC 2026 成果展示","依然 × 良策官方授权","走进腾讯与行业社区","行业分享与客户现场","本体论与目的论","重复工作交给 AI","企业AI分阶段落地","社群运营自动回复","私域活动统计与复盘","市场情报与商机研判","私域群聊资料归档","私域订单与账单核对","企业经营决策驾驶舱","实时库存同步与预警","企业制度与经验问答","更多案例实录","多元行业场景","核心团队与交付","合作方式","合作邀请与联系方式"];
+const slideTitles = ["让AI融入企业","创始人背景","依然品牌运营集团","从 IT 部到 AI 部","WAIC 2026 成果展示","依然 × 良策官方授权","走进腾讯与行业社区","行业分享与客户现场","本体论与目的论","重复工作交给 AI","企业AI分阶段落地","AI 企业经营决策驾驶舱","社群消息自动回复","店铺日销数据采集","月度费用分析","采购付款申请审批","合同审查与修改","公司政策风险推送","AI 招聘助手","AI 生成分层 PSD 文件","AI 生成 Blender 模型","更多案例实录","多元行业场景","核心团队与交付","合作方式","合作邀请与联系方式"];
+const deckVersion = document.body.dataset.pptRelease?.replace(/^company-ppt-/, "") || "v13";
+const deckAssetRoot = document.body.dataset.pptAssetRoot || "";
 
 function slideAssetPath(page) {
   const number = String(page).padStart(2, "0");
-  return `assets/slides-sharp/slide-${number}.png?v=sharp-1`;
+  if ([3, 4, 5].includes(page) || (page >= 7 && page <= 25)) {
+    return `${deckAssetRoot}assets/slides-${deckVersion}/slide-${number}-lead.png`;
+  }
+  const revision = (page <= 10 || page === 23 || page === 25) ? "?v=alignment" : "";
+  return `${deckAssetRoot}assets/slides-${deckVersion}/slide-${number}.png${revision}`;
 }
 const grid = document.querySelector("#case-grid");
 const creativeGrid = document.querySelector("#creative-entry-grid");
@@ -478,25 +484,17 @@ window.addEventListener("pageshow", event => {
   }
 });
 
-// V12 第 12–19 页按原稿中的视频位置播放对应案例。
-const slideVideos = {
-  12: [{ id: "group-monitor", left: 14.5677, top: 22.3378, width: 70.8646, height: 70.8661 }],
-  13: [{ id: "campaign-review", left: 14.5703, top: 22.2431, width: 70.8661, height: 70.8661 }],
-  14: [{ id: "market-insights", left: 14.5703, top: 22.2431, width: 70.8661, height: 70.8661 }],
-  15: [{ id: "group-archive", left: 14.5703, top: 22.2431, width: 70.8661, height: 70.8661 }],
-  16: [{ id: "private-orders", left: 14.5703, top: 22.2431, width: 70.8661, height: 70.8661 }],
-  17: [{ id: "business-dashboard", left: 14.5703, top: 22.2431, width: 70.8661, height: 70.8661 }],
-  18: [{ id: "stock-alerts", left: 14.5703, top: 22.2431, width: 70.8661, height: 70.8661 }],
-  19: [{ id: "enterprise-knowledge", left: 14.5703, top: 22.2431, width: 70.8661, height: 70.8661 }]
-};
-
-// 坐标为 V12 中的百分比，二维码与预览图保持透明，便于扫码。
+const slideVideos = {};
 const slideLinks = {
-  20: [
-    {"label": "打开完整案例视频库", "href": "https://lifan54a.github.io/liangce-ai-showcase/", "left": 56.5625, "top": 89.7222, "width": 35.9375, "height": 5.0}
-  ],
-  24: [
-    {"label": "发邮件给良策 AI", "href": "mailto:simon@stillgroup.net", "left": 5.05, "top": 76.55, "width": 16.0, "height": 3.4}
+  "22": [
+    {
+      "left": 56.56250000000001,
+      "height": 5,
+      "href": "index.html#business-video-library",
+      "width": 35.9375,
+      "top": 89.72222222222223,
+      "label": "打开完整案例视频库"
+    }
   ]
 };
 
@@ -697,7 +695,9 @@ function renderSlideMotion(page, image, fullPath) {
   clearSlideMotion();
   const motion = window.SLIDE_MOTION?.[page];
   if (!motion || !deckDialog.open) return;
-  const asset = file => `assets/slide-motion/${file}`;
+  const asset = file => file.startsWith(`assets/slides-${deckVersion}/`)
+    ? deckAssetRoot + file
+    : file.startsWith("assets/") ? file : `assets/slide-motion/${file}`;
   const place = (element, box) => {
     Object.assign(element.style, {
       left: `${box.x * 100}%`, top: `${box.y * 100}%`,
@@ -761,7 +761,7 @@ function renderSlideMotion(page, image, fullPath) {
     const video = document.createElement("video");
     video.controls = true;
     video.playsInline = true;
-    video.preload = "metadata";
+    video.preload = "none";
     video.setAttribute("aria-label", slideTitles[page - 1] + "视频");
     if (motion.video.poster) video.poster = asset(motion.video.poster);
     const play = document.createElement("button");
@@ -797,7 +797,7 @@ function renderSlideMotion(page, image, fullPath) {
       if (motion.video.fallback && !usingFallback) {
         usingFallback = true;
         video.src = asset(motion.video.fallback);
-        startVideo();
+        if (frame.dataset.playback) startVideo();
       } else {
         message.textContent = "视频无法播放，请下载原始 PPT 查看。";
         message.hidden = false;
@@ -811,7 +811,7 @@ function renderSlideMotion(page, image, fullPath) {
     frame.append(video, play, sound, message);
     place(frame, motion.video);
     video.src = asset(motion.video.file);
-    if (!reducedSlideMotion.matches) startVideo();
+
   }
 }
 
@@ -1425,124 +1425,6 @@ if (!reducedMotion.matches && "IntersectionObserver" in window) {
   });
 }
 
-const PptFileDownload = {"name":"良策AI公司介绍V12.pptx","totalBytes":181453042,"parts":[{"path":"assets/documents/company-introduction-v12-0524f2eeda85-01.part","bytes":23068672,"sha256":"ca58306d321df2ace8b852d9dcc1e6f541f64467b08bb584fc30ef833e74508c"},{"path":"assets/documents/company-introduction-v12-0524f2eeda85-02.part","bytes":23068672,"sha256":"cba795bce527cc1cb97268507041d52cb4b11324263a2bac522e10a2603c3ec0"},{"path":"assets/documents/company-introduction-v12-0524f2eeda85-03.part","bytes":23068672,"sha256":"a38aeb14e4e7207c53475b7e7c960390ba75b362458edafb75a472fa310fc6ee"},{"path":"assets/documents/company-introduction-v12-0524f2eeda85-04.part","bytes":23068672,"sha256":"17d3eca2a477545a09702931011919d593fc553a150a356b6945c07a4398a42d"},{"path":"assets/documents/company-introduction-v12-0524f2eeda85-05.part","bytes":23068672,"sha256":"5525638215e3e9dea92db56d12901d237afd1933d36390e7f74c0dcbaa6bcba6"},{"path":"assets/documents/company-introduction-v12-0524f2eeda85-06.part","bytes":23068672,"sha256":"ecf96ba7dd4ccab0da53c0c9a5d4ad9ee88883c1431a837e844f04b08d1f8d61"},{"path":"assets/documents/company-introduction-v12-0524f2eeda85-07.part","bytes":23068672,"sha256":"35d6499f6523b5e44273b2b81e6c54721076cbd4e94f4328f93fb3d0e30e79b6"},{"path":"assets/documents/company-introduction-v12-0524f2eeda85-08.part","bytes":19972338,"sha256":"ac9d2b8515c2b686a025e6f9b2509971b61b1638083b8e7547c088911d4d58b5"}]};
-
-// 页面预先提供常量 PptFileDownload：{ name, totalBytes, parts: [{ path, bytes, sha256 }] }。
-(function () {
-  "use strict";
-  const file = PptFileDownload;
-  const buttons = [...document.querySelectorAll("[data-download-ppt]")];
-  const panels = [...document.querySelectorAll("[data-ppt-feedback]")].map(root => ({
-    root, message: root.querySelector("[data-ppt-message]"),
-    progress: root.querySelector("[data-ppt-progress]"),
-    cancel: root.querySelector("[data-ppt-cancel]"), save: root.querySelector("[data-ppt-save]")
-  }));
-  let active = null;
-  let cachedURL = "";
-  function busy(value) {
-    buttons.forEach(button => {
-      button.disabled = value;
-      button.setAttribute("aria-disabled", String(value));
-    });
-  }
-  function show(state, message, url) {
-    panels.forEach(panel => {
-      panel.root.hidden = false;
-      panel.root.setAttribute("aria-busy", String(state === "loading"));
-      panel.message.textContent = message;
-      panel.progress.hidden = panel.cancel.hidden = state !== "loading";
-      panel.save.hidden = state !== "ready";
-      if (state === "ready") {
-        panel.save.href = url;
-        panel.save.download = file.name;
-      } else panel.save.removeAttribute("href");
-    });
-  }
-  function progress(bytes) {
-    panels.forEach(panel => {
-      panel.progress.value = Math.min(100, bytes / file.totalBytes * 100);
-      panel.progress.setAttribute("aria-label", "公司介绍PPT下载进度");
-    });
-  }
-  function ready(url) {
-    show("ready", "PPT已准备好，可点击保存。", url);
-    // 保留真实保存链接，自动触发受浏览器限制时仍可手动保存。
-    const dialog = document.querySelector("dialog[open]");
-    const panel = panels.find(item => !dialog || dialog.contains(item.save)) || panels[0];
-    try { panel.save.click(); } catch (_) {}
-  }
-  function request(part, completed, task) {
-    return new Promise((resolve, reject) => {
-      const xhr = new XMLHttpRequest();
-      task.xhr = xhr;
-      xhr.open("GET", part.path, true);
-      xhr.responseType = "arraybuffer";
-      xhr.timeout = 300000;
-      xhr.onprogress = event => progress(completed + Math.min(event.loaded, part.bytes));
-      xhr.onload = () => {
-        if (xhr.status >= 200 && xhr.status < 300 && xhr.response?.byteLength === part.bytes)
-          resolve(xhr.response);
-        else reject(new Error("Download failed"));
-      };
-      xhr.onerror = xhr.ontimeout = xhr.onabort = () => reject(new Error("Download interrupted"));
-      xhr.onloadend = () => { if (task.xhr === xhr) task.xhr = null; };
-      xhr.send();
-    });
-  }
-  async function prepare() {
-    if (active) return;
-    if (location.protocol === "file:") {
-      ready(new URL(file.parts[0].path, document.baseURI).href);
-      return;
-    }
-    if (cachedURL) { ready(cachedURL); return; }
-    const task = { xhr: null, cancelled: false, buffers: [] };
-    active = task;
-    busy(true);
-    show("loading", "正在准备PPT，请稍候。");
-    progress(0);
-    try {
-      if (!file.parts.length || file.parts.reduce((sum, part) => sum + part.bytes, 0) !== file.totalBytes)
-        throw new Error("Invalid download configuration");
-      let completed = 0;
-      for (const part of file.parts) {
-        if (task.cancelled) throw new Error("Cancelled");
-        const buffer = await request(part, completed, task);
-        if (task.cancelled) throw new Error("Cancelled");
-        const hash = await sha256Hex(buffer);
-        if (task.cancelled) throw new Error("Cancelled");
-        if (hash !== part.sha256.toLowerCase()) throw new Error("Download verification failed");
-        task.buffers.push(buffer);
-        completed += buffer.byteLength;
-        progress(completed);
-      }
-      const blob = new Blob(task.buffers, { type: "application/vnd.openxmlformats-officedocument.presentationml.presentation" });
-      if (blob.size !== file.totalBytes) throw new Error("Incomplete download");
-      cachedURL = URL.createObjectURL(blob);
-      ready(cachedURL);
-    } catch (_) {
-      if (task.xhr) task.xhr.abort();
-      show("idle", task.cancelled ? "已取消，可重新下载。" : "下载未完成，请重试。");
-    } finally {
-      task.buffers.length = 0;
-      task.xhr = null;
-      active = null;
-      busy(false);
-    }
-  }
-  buttons.forEach(button => button.addEventListener("click", event => {
-    event.preventDefault();
-    prepare();
-  }));
-  panels.forEach(panel => panel.cancel.addEventListener("click", () => {
-    if (!active) return;
-    active.cancelled = true;
-    if (active.xhr) active.xhr.abort();
-  }));
-  window.addEventListener("pagehide", event => {
-    if (!event.persisted && cachedURL) URL.revokeObjectURL(cachedURL);
-  });
-}());
 
 
 (function () {
