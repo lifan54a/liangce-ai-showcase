@@ -585,11 +585,14 @@ function updateCustomVideoControls() {
   videoPresentation.classList.toggle("video-is-paused", player.paused);
   videoMute.innerHTML = controlSvg(player.muted || !player.volume ? controlIcons.muted : controlIcons.volume);
   videoMute.setAttribute("aria-label", player.muted || !player.volume ? "开启声音" : "静音");
-  const progress = Number.isFinite(player.duration) && player.duration > 0 ? player.currentTime / player.duration : 0;
+  const canSeek = Number.isFinite(player.duration) && player.duration > 0;
+  const progress = canSeek ? Math.min(1, player.currentTime / player.duration) : 0;
+  videoSeek.disabled = !canSeek;
   videoSeek.value = String(Math.round(progress * 1000));
   videoSeek.style.setProperty("--progress", (progress * 100) + "%");
   const time = value => { const n = Math.floor(Number.isFinite(value) ? value : 0); return Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0"); };
   videoTime.textContent = time(player.currentTime) + " / " + time(player.duration);
+  videoSeek.setAttribute("aria-valuetext", videoTime.textContent);
 }
 centerToggle.addEventListener("click", () => {
   if (player.paused) { if (player.ended) player.currentTime = 0; player.play().catch(() => {}); }
@@ -597,8 +600,11 @@ centerToggle.addEventListener("click", () => {
   revealVideoControls();
 });
 videoMute.addEventListener("click", () => { player.muted = !player.muted; if (!player.volume) player.volume = 1; updateCustomVideoControls(); });
-videoSeek.addEventListener("input", () => { if (Number.isFinite(player.duration)) player.currentTime = Number(videoSeek.value) / 1000 * player.duration; updateCustomVideoControls(); });
-for (const event of ["play", "pause", "ended", "timeupdate", "loadedmetadata", "volumechange", "emptied"]) player.addEventListener(event, updateCustomVideoControls);
+videoSeek.addEventListener("input", () => {
+  if (!videoSeek.disabled) player.currentTime = Number(videoSeek.value) / 1000 * player.duration;
+  updateCustomVideoControls();
+});
+for (const event of ["play", "pause", "ended", "timeupdate", "seeking", "seeked", "loadedmetadata", "durationchange", "volumechange", "emptied"]) player.addEventListener(event, updateCustomVideoControls);
 player.addEventListener("click", () => { if (player.paused) player.play().catch(() => {}); else player.pause(); });
 updateCustomVideoControls();
 videoFullscreenButton.addEventListener("click", () => {
