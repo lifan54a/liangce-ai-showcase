@@ -1,0 +1,47 @@
+name: 同步 PPT 发布附件到 COS
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: '已发布的版本标签，例如 company-ppt-v13'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: showcase-cos
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main' && github.repository == 'lifan54a/liangce-ai-showcase'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    environment: showcase
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: 下载版本附件
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^company-ppt-v[0-9]+(-[a-z0-9]+)*$ ]]; then
+            echo "无效的 PPT 版本标签"
+            exit 1
+          fi
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern '*' --dir "$RUNNER_TEMP/ppt-release"
+      - name: 校验附件并上传 COS
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          COS_BUCKET: ${{ vars.COS_BUCKET }}
+          COS_REGION: ${{ vars.COS_REGION }}
+          COS_SECRET_ID: ${{ secrets.COS_SECRET_ID }}
+          COS_SECRET_KEY: ${{ secrets.COS_SECRET_KEY }}
+        run: |
+          python3 -m pip install cos-python-sdk-v5==1.9.47
+          python3 .github/scripts/ppt_release.py sync "$RELEASE_TAG" "$RUNNER_TEMP/ppt-release"
