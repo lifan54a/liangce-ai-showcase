@@ -9,9 +9,12 @@ import re
 
 
 MANIFEST = "ppt-manifest.json"
+V13_PDF = "assets/documents/company-introduction-v13.pdf"
+V13_PDF_MD5 = "2691ebcefe33127e2db37218588b10b4"
+V13_OLD_MANIFEST_MD5 = "ac07e870c0d2f54253006a13a291f689"
+V13_PPTX_ONLY_MANIFEST_SHA256 = "797041bce36687263b82179367070da5b99fe2740678ea5d364995895f158cda"
 TYPES = {
     ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-    ".pdf": "application/pdf",
     ".png": "image/png",
     ".gif": "image/gif",
     ".mp4": "video/mp4",
@@ -27,14 +30,14 @@ def version_for(tag):
     return match[1]
 
 
-def document_paths(version):
-    return [f"assets/documents/company-introduction-{version}.{ext}" for ext in ("pptx", "pdf")]
+def document_path(version):
+    return f"assets/documents/company-introduction-{version}.pptx"
 
 
 def valid_path(path, version):
     if not isinstance(path, str):
         return False
-    if path in document_paths(version):
+    if path == document_path(version):
         return True
     return bool(re.fullmatch(
         rf"assets/slides-{re.escape(version)}/(?:[a-zA-Z0-9_-]+\.png|"
@@ -66,13 +69,13 @@ def validated_entries(data, version):
             raise ValueError(f"Invalid SHA-256: {name}")
         seen.add(name)
         paths.add(path)
-    if not set(document_paths(version)).issubset(paths) or f"assets/slides-{version}/slide-01.png" not in paths:
-        raise ValueError("PPTX, PDF or first preview page missing")
+    if document_path(version) not in paths or f"assets/slides-{version}/slide-01.png" not in paths:
+        raise ValueError("PPTX or first preview page missing")
     return entries
 
 
 def prepare(version, root, output):
-    paths = document_paths(version)
+    paths = [document_path(version)]
     slides = root / "assets" / f"slides-{version}"
     paths += [
         path.relative_to(root).as_posix() for path in sorted(slides.rglob("*"))
@@ -93,11 +96,14 @@ def prepare(version, root, output):
     print(f"{len(entries)} assets, {sum(entry['bytes'] for entry in entries):,} bytes")
 
 
-def sync(version, directory):
+def sync(version, directory, remove_v13_pdf=False):
     from qcloud_cos import CosConfig, CosS3Client
 
     manifest = directory / MANIFEST
     entries = validated_entries(json.loads(manifest.read_text(encoding="utf-8")), version)
+    manifest_digest = sha256(manifest.read_bytes()).hexdigest()
+    if remove_v13_pdf and (version != "v13" or manifest_digest != V13_PPTX_ONLY_MANIFEST_SHA256):
+        raise ValueError("The V13 PDF cleanup requires the verified PPTX-only V13 manifest")
     for entry in entries:
         path = directory / entry["name"]
         if path.is_symlink() or not path.is_file() or path.stat().st_size != entry["bytes"]:
@@ -116,7 +122,7 @@ def sync(version, directory):
         page = client.list_objects(Bucket=bucket, Prefix=key, MaxKeys=1)
         return next((item for item in page.get("Contents", []) if item["Key"] == key), None)
 
-    def upload(path, key, length, digest):
+    def upload(path, key, length, digest, replace_etag=None):
         print(f"Checking COS: {key}", flush=True)
         with path.open("rb") as stream:
             md5 = file_digest(stream, "md5")
@@ -128,9 +134,10 @@ def sync(version, directory):
 
             prior = remote_object(key)
             if prior:
-                if not matches(prior):
+                if matches(prior):
+                    return
+                if prior["ETag"].strip('"').lower() != replace_etag:
                     raise ValueError(f"COS version already exists with different contents: {key}")
-                return
             stream.seek(0)
             # Use the same COS operations as the site's existing deployment job.
             client.put_object(
@@ -145,7 +152,20 @@ def sync(version, directory):
 
     for entry in entries:
         upload(directory / entry["name"], prefix + entry["path"], entry["bytes"], entry["sha256"])
-    upload(manifest, prefix + MANIFEST, manifest.stat().st_size, sha256(manifest.read_bytes()).hexdigest())
+    upload(manifest, prefix + MANIFEST, manifest.stat().st_size, manifest_digest,
+           replace_etag=V13_OLD_MANIFEST_MD5 if remove_v13_pdf else None)
+    if remove_v13_pdf:
+        pdf_key = prefix + V13_PDF
+        existing = remote_object(pdf_key)
+        if existing:
+            if int(existing["Size"]) != 956008325 or existing["ETag"].strip('"').lower() != V13_PDF_MD5:
+                raise ValueError("The existing V13 PDF does not match the approved cleanup target")
+            result = client.delete_object(Bucket=bucket, Key=pdf_key)
+            if remote_object(pdf_key):
+                raise ValueError("The V13 PDF is still present after deletion")
+            if str(result.get("x-cos-delete-marker", "")).lower() == "true":
+                print("COS bucket versioning created a delete marker", flush=True)
+        print(f"Removed from current COS objects: {pdf_key}", flush=True)
     print(f"Ready: {prefix}{MANIFEST}", flush=True)
 
 
@@ -159,13 +179,14 @@ def main():
     remote = commands.add_parser("sync")
     remote.add_argument("tag")
     remote.add_argument("directory", type=Path)
+    remote.add_argument("--remove-v13-pdf", action="store_true")
     args = parser.parse_args()
     try:
         version = version_for(args.tag)
         if args.command == "prepare":
             prepare(version, args.root, args.manifest)
         else:
-            sync(version, args.directory)
+            sync(version, args.directory, args.remove_v13_pdf)
     except (ValueError, OSError, KeyError) as exc:
         raise SystemExit(str(exc)) from None
     except Exception as exc:

@@ -17,7 +17,7 @@
 - **演示视频**　按分类与关键词查找案例，点击封面打开播放器。播放器支持播放、暂停、进度调整和全屏。
 - **AIGC 创意体验**　展示 VERISH、Arencia 和 Laundryyou 等案例，包括图像对比、商品场景、短视频和多语言音轨。
 - **AI 视频创作**　浏览完整作品及创意、场景、剧情、特写等开头素材。
-- **关于良策 AI**　查看服务介绍、在线翻阅当前公司介绍，或下载 PPTX、PDF。
+- **关于良策 AI**　查看服务介绍、在线翻阅公司介绍，或下载 PPTX 原件。
 
 ## 交互与媒体
 
@@ -74,13 +74,13 @@ flowchart LR
 - **存储和访问**　源站为香港 `ap-hongkong` 的 `liangce-demo-1301008423`，桶保持私有读写。正式域名通过 Cloudflare DNS 指向腾讯云境外 CDN，CDN 未命中时通过 HTTPS 鉴权回源。对外共享正式域名，日常发布无需改 DNS 或开放桶权限。
 - **发布授权**　获得明确授权后再提交和推送，提交标题与说明默认用中文。发布后在 Actions 查看运行结果，并打开正式网站确认更新。
 - **上传凭据**　Actions 使用 GitHub 的 `showcase` 环境，`COS_BUCKET`、`COS_REGION` 为环境变量，`COS_SECRET_ID`、`COS_SECRET_KEY` 为 Secrets。按组织权限配置协作者，提交代码或准备附件的人员无需知道 COS 密钥。
-- **流量**　当前 CDN 部署配置按每月 300 GB 封顶管理。在线看 PPT 按页加载，PPTX、PDF 由访客主动下载，发布后在腾讯云控制台查看实际流量和额度。
+- **流量**　当前 CDN 部署配置按每月 300 GB 封顶管理。在线看 PPT 按页加载，PPTX 由访客主动下载，发布后在腾讯云控制台查看实际流量和额度。
 
 ## 通过 GitHub 发布 PPT
 
 首次启用时，将 `.github/workflows/sync-ppt-release.yml` 和 `.github/scripts/ppt_release.py` 合入 `main`，并验证 Actions 能同步到 COS。
 
-PPTX、PDF、高清页面和视频作为 Release 附件上传。GitHub 普通 Git 提交的单文件上限为 100 MiB，Release 单附件须小于 2 GiB。参见 [GitHub 大文件限制](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github) 和 [Release 附件限制](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)。
+PPTX 原件与在线翻阅所需的高清页面、视频和 GIF 作为 Release 附件上传。PDF 可以用于本地导出页面，无需作为发布附件保留。GitHub 普通 Git 提交的单文件上限为 100 MiB，Release 单附件须小于 2 GiB。参见 [GitHub 大文件限制](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github) 和 [Release 附件限制](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)。
 
 ### 1. 整理发布素材
 
@@ -88,7 +88,6 @@ PPTX、PDF、高清页面和视频作为 Release 附件上传。GitHub 普通 Gi
 
 ```text
 assets/documents/company-introduction-<版本>.pptx
-assets/documents/company-introduction-<版本>.pdf
 assets/slides-<版本>/slide-01.png
 assets/slides-<版本>/slide-02.png
 assets/slides-<版本>/media/              原始视频、GIF、封面及必要的兼容副本
@@ -141,7 +140,7 @@ if ($LASTEXITCODE -ne 0) { throw "启动 COS 同步失败" }
 同步工作流只写入指定版本目录。**官网播放器不会随 Release 自动切换。** 验证资源可访问并获得切换授权后，再提交站点代码。
 
 - 更新 `index.html` 的封面、页数提示、下载入口，`app.js` 的页数和逐页图片来源，以及 `slide-motion-data.js` 的动图、视频、封面和位置。所有新版 PPT 文件引用应指向同一正式站版本目录。若旧版使用分片下载，检查这些入口是否仍指向旧清单。
-- 切换前通过正式域名检查新版的页面、GIF、视频和下载原件，确认视频可以拖动进度。
+- 切换前通过正式域名检查新版的页面、GIF、视频和 PPTX 原件，确认视频可以拖动进度。
 - 获准后推送改动并查看常规 COS 部署结果。正式站验收包括首末页、全屏、左右键和滑动、GIF、视频声音和下载。若旧入口仍出现在正式站，先比对线上首页和脚本响应，再检查 CDN 缓存。
 - 回退时将站点引用切回上一个已验证的版本目录，经确认后重新部署。保留旧版文件供回退，无需覆盖或删除。
 

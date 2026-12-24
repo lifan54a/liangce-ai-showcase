@@ -7,6 +7,10 @@ on:
         description: '已发布的版本标签，例如 company-ppt-v13'
         required: true
         type: string
+      remove_v13_pdf:
+        description: '仅用于清理已发布的 V13 PDF'
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -38,10 +42,13 @@ jobs:
       - name: 校验附件并上传 COS
         env:
           RELEASE_TAG: ${{ inputs.release_tag }}
+          REMOVE_V13_PDF: ${{ inputs.remove_v13_pdf }}
           COS_BUCKET: ${{ vars.COS_BUCKET }}
           COS_REGION: ${{ vars.COS_REGION }}
           COS_SECRET_ID: ${{ secrets.COS_SECRET_ID }}
           COS_SECRET_KEY: ${{ secrets.COS_SECRET_KEY }}
         run: |
           python3 -m pip install cos-python-sdk-v5==1.9.47
-          python3 .github/scripts/ppt_release.py sync "$RELEASE_TAG" "$RUNNER_TEMP/ppt-release"
+          args=()
+          if [[ "$REMOVE_V13_PDF" == "true" ]]; then args+=(--remove-v13-pdf); fi
+          python3 .github/scripts/ppt_release.py sync "$RELEASE_TAG" "$RUNNER_TEMP/ppt-release" "${args[@]}"
