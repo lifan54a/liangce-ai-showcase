@@ -20,7 +20,7 @@
     .model-video-dialog { position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:0; border:0; background:#080b10; color:#fff; }
     .model-video-dialog::backdrop { background:#080b10; }
     .model-video-stage { width:100%; height:100%; display:grid; place-items:center; position:relative; }
-    .model-video-stage video { width:100%; height:100%; object-fit:contain; }
+    .model-video-stage video { width:100%; height:100%; max-height:none; object-fit:contain; }
     .model-video-close { position:absolute; z-index:2; top:18px; right:18px; width:44px; height:44px; display:grid; place-items:center; border:1px solid #ffffff55; border-radius:50%; background:#17212cdd; color:white; font:28px/1 Arial,sans-serif; cursor:pointer; }
     .model-video-close:hover { background:#344454; }
     .model-video-status { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; background:#080b10; font:15px/1.5 sans-serif; }
@@ -35,7 +35,7 @@
   const message = status.querySelector("span");
   const progress = status.querySelector("progress");
   const retry = status.querySelector("button");
-  let controller, objectUrl, opener;
+  let controller, objectUrl, opener, isPoster;
   const closeButton = dialog.querySelector(".model-video-close");
   async function load() {
     controller?.abort();
@@ -45,8 +45,14 @@
     retry.hidden = true;
     progress.hidden = false;
     progress.value = 0;
-    message.textContent = "正在加载生成模型文件视频…";
+    message.textContent = "正在加载视频…";
     try {
+      if (isPoster) {
+        video.src = new URL("assets/videos/design-poster-psd.mp4", base).href;
+        status.hidden = true;
+        video.play().catch(() => {});
+        return;
+      }
       const file = window.VIDEO_FILES?.[path];
       if (!file) throw new Error("视频清单不可用");
       let received = 0;
@@ -73,8 +79,10 @@
     }
   }
   function open(button) {
-    opener = button;
     if (dialog.open) return;
+    opener = button;
+    isPoster = button.id === "making-video";
+    dialog.setAttribute("aria-label", isPoster ? "海报设计与 PSD 导出" : "生成模型文件视频");
     document.querySelectorAll("video,audio").forEach(media => media.pause());
     dialog.showModal();
     closeButton.focus();
@@ -98,11 +106,13 @@
     objectUrl = null;
     opener?.focus({preventScroll:true});
   });
+  const modelButton = document.getElementById("model-demo");
+  modelButton.addEventListener("click", () => open(modelButton));
   const button = document.getElementById("christmas-layers")?.shadowRoot?.getElementById("making-video");
   if (button) {
     button.disabled = false;
     button.removeAttribute("aria-description");
-    button.title = "播放生成模型文件视频";
+    button.title = "播放海报设计与 PSD 导出视频";
     button.addEventListener("click", () => open(button));
   }
 })();
