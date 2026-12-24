@@ -573,11 +573,11 @@ body.lc-zoom-lock{overflow:hidden}
 @media(max-width:700px){#christmas-case{margin:12px 0 24px;padding-block:32px}#christmas-case>p{font-size:15px}#christmas-layers{margin-top:16px}}
 </style>
 <style>.case-library-brand .lc-brand:focus-visible{outline:2px solid #8edcff;outline-offset:4px}</style><link rel="stylesheet" href="library.css"><script src="library.js" defer></script></head>
-<body><header class="lc-hd lc-on-dark"><div class="wrap"><div class="case-library-brand"><a class="lc-brand" href="../../index.html#top" aria-label="返回网站首页" title="返回网站首页">
+<body id="case-top"><header class="lc-hd lc-on-dark"><div class="wrap"><div class="case-library-brand"><a class="lc-brand" href="../../index.html#top" aria-label="返回网站首页" title="返回网站首页">
     <img class="lc-hd-logo lc-logo-light" src="templates/logo-light.png" alt="良策AI">
     <img class="lc-hd-logo lc-logo-dark" fetchpriority="high" src="templates/logo-dark.png" alt="良策AI">
-  </a><a class="case-library-title" href="#s0">案例目录</a></div><nav id="chapter-nav" aria-label="案例分类"><a href="#sales"><svg class="category-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h5l12-5v17L8 15H3zM8 8v7l2 6H6l-2-6"/></svg>营销与销售</a><a href="#s5"><svg class="category-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 4v16h16 M8 16v-4 M12 16V8 M16 16v-6 M20 16V6"/></svg>经营分析</a><a href="#s6"><svg class="category-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 8h18v12H3z M8 8V5h8v3 M3 13h18 M10 13v2h4v-2"/></svg>项目经营</a><a href="#s3"><svg class="category-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 3h8 M10 3v7l-5 8a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-8V3 M8 15h8"/></svg>研发管理</a><a href="#s1"><svg class="category-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 3h9l4 4v14H5V3h1Z M14 3v5h5 M8 14l2 2 5-5"/></svg>生产制造</a><a href="#s2"><svg class="category-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7l9-4 9 4v10l-9 4-9-4V7Z M3 7l9 4 9-4 M12 11v10 M7.5 5l9 4v4"/></svg>供应链</a><a href="#s4"><svg class="category-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 3a7 7 0 1 0 0 14 7 7 0 1 0 0-14Z M15 15l6 6 M7.5 10l2 2 3-4"/></svg>质量与售后</a><a href="#safety"><svg class="category-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z M8.5 12l2.5 2.5 4.5-5"/></svg>安全预警</a></nav><button type="button" id="menu" aria-controls="chapter-nav" aria-expanded="false"><span>目录</span><span class="menu-symbol" aria-hidden="true"></span></button></div></header>
-<main><div id="s0" class="directory"><div class="wrap"><div class="finder"><h1>企业 AI 应用案例库</h1><label class="lookup"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="query" type="search" placeholder="搜索案例" aria-label="搜索案例"></label></div><div id="topics"></div><div id="matches" hidden></div></div></div><section class="has-poster" id="sales"><div class="case-poster" style="--poster:url('posters/marketing.webp')">
+  </a><button class="case-library-title" type="button" aria-controls="directory-panel" aria-expanded="false">案例目录<span class="directory-chevron" aria-hidden="true"></span></button><div id="directory-panel" inert><div class="wrap" id="topics"></div></div></div><nav id="chapter-nav" aria-label="案例分类"><a href="#sales"><svg class="category-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h5l12-5v17L8 15H3zM8 8v7l2 6H6l-2-6"/></svg>营销与销售</a><a href="#s5"><svg class="category-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 4v16h16 M8 16v-4 M12 16V8 M16 16v-6 M20 16V6"/></svg>经营分析</a><a href="#s6"><svg class="category-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 8h18v12H3z M8 8V5h8v3 M3 13h18 M10 13v2h4v-2"/></svg>项目经营</a><a href="#s3"><svg class="category-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 3h8 M10 3v7l-5 8a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-8V3 M8 15h8"/></svg>研发管理</a><a href="#s1"><svg class="category-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 3h9l4 4v14H5V3h1Z M14 3v5h5 M8 14l2 2 5-5"/></svg>生产制造</a><a href="#s2"><svg class="category-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7l9-4 9 4v10l-9 4-9-4V7Z M3 7l9 4 9-4 M12 11v10 M7.5 5l9 4v4"/></svg>供应链</a><a href="#s4"><svg class="category-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 3a7 7 0 1 0 0 14 7 7 0 1 0 0-14Z M15 15l6 6 M7.5 10l2 2 3-4"/></svg>质量与售后</a><a href="#safety"><svg class="category-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z M8.5 12l2.5 2.5 4.5-5"/></svg>安全预警</a></nav></div></header>
+<main><section id="s0" class="directory" aria-labelledby="directory-title"><div class="wrap"><div class="finder"><h1 id="directory-title">企业 AI 应用案例库</h1><label class="lookup"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="query" type="search" placeholder="搜索案例" aria-label="搜索案例"></label></div><div id="matches" hidden></div></div></section><section class="has-poster" id="sales"><div class="case-poster" style="--poster:url('posters/marketing.webp')">
     <div class="wrap poster-content">
       <div class="poster-category"><svg class="category-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h5l12-5v17L8 15H3zM8 8v7l2 6H6l-2-6"/></svg>营销与销售 · 内容创作</div>
       <h2>从品牌内容创作<br><span>到客户跟进</span></h2>
@@ -1148,31 +1148,11 @@ main{min-height:735px}header{height:8%}strong small,footer>span,#hint{display:no
       <span>扫码加客服</span>
     </div>
   </div>
-  <div class="lc-ft-bar">© 2026 良策AI · 良策AI案例库　<a href="#s0">返回顶部 ↑</a></div>
+  <div class="lc-ft-bar">© 2026 良策AI · 良策AI案例库　<a href="#case-top">返回顶部 ↑</a></div>
 </footer>
 
 <script>
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)]
-const menuButton = $('#menu')
-const chapterNav = $('#chapter-nav')
-function setMenu(open) {
-  chapterNav.classList.toggle('open', open)
-  menuButton.setAttribute('aria-expanded', String(open))
-}
-menuButton.addEventListener('click', () => setMenu(menuButton.getAttribute('aria-expanded') !== 'true'))
-chapterNav.addEventListener('click', event => {
-  if (event.target.closest('a')) setMenu(false)
-})
-document.addEventListener('click', event => {
-  if (!event.target.closest('#menu, #chapter-nav')) setMenu(false)
-})
-document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && chapterNav.classList.contains('open')) {
-    setMenu(false)
-    menuButton.focus()
-  }
-})
-window.matchMedia('(max-width:950px)').addEventListener('change', () => setMenu(false))
 all('.route button').forEach((b,i)=>b.onclick=()=>{all('.route button').forEach((t,k)=>t.setAttribute('aria-pressed',k===i));all('.stage').forEach((el,k)=>el.hidden=k!==i)})
 
 onbeforeprint=()=>all('details').forEach(e=>{e.dataset.old=e.open;e.open=true})

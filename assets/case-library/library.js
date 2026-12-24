@@ -1,4 +1,6 @@
 (() => {
+  const panel = document.querySelector("#directory-panel");
+  const directoryButton = document.querySelector(".case-library-title");
   const input = document.querySelector("#query");
   const topics = document.querySelector("#topics");
   const matches = document.querySelector("#matches");
@@ -15,6 +17,9 @@
     ["管道监测", "safety", "预警视频", "safety-video"]
   ];
   const entries = [];
+  let directoryOpen = false;
+  let directoryPinned = false;
+  let closeTimer;
   function jump(label, id) {
     const anchor = document.createElement("a");
     anchor.href = "#" + id;
@@ -71,6 +76,7 @@
   }
   topics.addEventListener("click", event => {
     if (event.target.closest('a[href="#case2"]')) tabs[0].click();
+    if (event.target.closest("a")) setDirectory(false);
   });
   matches.addEventListener("click", event => {
     const link = event.target.closest("a");
@@ -78,8 +84,7 @@
   });
   function search() {
     const words = input.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
-    topics.hidden = words.length > 0;
-    matches.hidden = !topics.hidden;
+    matches.hidden = words.length === 0;
     matches.replaceChildren();
     if (!words.length) return;
     for (const item of entries) {
@@ -96,6 +101,54 @@
   input.addEventListener("keydown", event => {
     if (event.key === "Enter" && !event.isComposing) matches.querySelector("a")?.click();
   });
+  function setDirectory(open) {
+    clearTimeout(closeTimer);
+    if (!open && panel.contains(document.activeElement)) {
+      directoryButton.focus({preventScroll:true});
+    }
+    directoryOpen = open;
+    if (!open) directoryPinned = false;
+    panel.inert = !open;
+    panel.classList.toggle("is-open", open);
+    directoryButton.setAttribute("aria-expanded", String(open));
+  }
+  function enterDirectory(event) {
+    if (event.pointerType === "mouse") setDirectory(true);
+  }
+  function leaveDirectory(event) {
+    if (event.pointerType !== "mouse" || directoryPinned) return;
+    clearTimeout(closeTimer);
+    closeTimer = setTimeout(() => {
+      if (!panel.contains(document.activeElement)) setDirectory(false);
+    }, 220);
+  }
+  for (const element of [directoryButton, panel]) {
+    element.addEventListener("pointerenter", enterDirectory);
+    element.addEventListener("pointerleave", leaveDirectory);
+  }
+  directoryButton.addEventListener("click", () => {
+    if (directoryPinned) setDirectory(false);
+    else {
+      directoryPinned = true;
+      setDirectory(true);
+    }
+  });
+  document.addEventListener("click", event => {
+    if (directoryOpen && !directoryButton.contains(event.target) && !panel.contains(event.target)) {
+      setDirectory(false);
+    }
+  });
+  document.addEventListener("focusin", event => {
+    if (directoryOpen && !directoryButton.contains(event.target) && !panel.contains(event.target)) {
+      setDirectory(false);
+    }
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && directoryOpen) {
+      setDirectory(false);
+      directoryButton.focus({preventScroll:true});
+    }
+  });
   function highlight() {
     const selected = sections.findLastIndex(node => node.getBoundingClientRect().top <= innerHeight * .3);
     links.forEach((link, i) => link.classList.toggle("active", i === selected));
@@ -103,8 +156,10 @@
   window.addEventListener("scroll", highlight, {passive:true});
   window.addEventListener("hashchange", () => {
     if (location.hash !== "#case2") selectSupply(location.hash);
-    if (location.hash === "#s0") { input.value = ""; refreshExamples(); search(); }
+    if (location.hash === "#s0") setDirectory(true);
+    else if (directoryOpen) setDirectory(false);
   });
   selectSupply(location.hash);
+  if (location.hash === "#s0") setDirectory(true);
   highlight();
 })();
