@@ -1,5 +1,6 @@
 """Prepare and sync the assets for one company PPT release."""
 from argparse import ArgumentParser
+from base64 import b64encode
 from hashlib import file_digest, sha256
 import json
 import os
@@ -93,7 +94,7 @@ def prepare(version, root, output):
 
 
 def sync(version, directory):
-    from qcloud_cos import CosConfig, CosS3Client, CosServiceError
+    from qcloud_cos import CosConfig, CosS3Client
 
     manifest = directory / MANIFEST
     entries = validated_entries(json.loads(manifest.read_text(encoding="utf-8")), version)
@@ -111,27 +112,35 @@ def sync(version, directory):
     ))
     prefix = f"company-ppt/{version}/"
 
-    def matches(headers, length, digest):
-        headers = {key.lower(): value for key, value in headers.items()}
-        return int(headers["content-length"]) == length and headers.get("x-cos-meta-sha256") == digest
+    def remote_object(key):
+        page = client.list_objects(Bucket=bucket, Prefix=key, MaxKeys=1)
+        return next((item for item in page.get("Contents", []) if item["Key"] == key), None)
 
     def upload(path, key, length, digest):
-        try:
-            headers = client.head_object(Bucket=bucket, Key=key)
-        except CosServiceError as error:
-            if int(error.get_status_code()) != 404:
-                raise
-        else:
-            if not matches(headers, length, digest):
-                raise ValueError(f"COS version already exists with different contents: {key}")
-            return
-        client.upload_file(
-            Bucket=bucket, Key=key, LocalFilePath=str(path),
-            ContentType=TYPES[path.suffix.lower()], EnableMD5=True,
-            Metadata={"x-cos-meta-sha256": digest},
-        )
-        if not matches(client.head_object(Bucket=bucket, Key=key), length, digest):
-            raise ValueError(f"COS upload verification failed: {key}")
+        print(f"Checking COS: {key}", flush=True)
+        with path.open("rb") as stream:
+            md5 = file_digest(stream, "md5")
+
+            def matches(item):
+                return item and (
+                    int(item["Size"]) == length and item["ETag"].strip('"').lower() == md5.hexdigest()
+                )
+
+            prior = remote_object(key)
+            if prior:
+                if not matches(prior):
+                    raise ValueError(f"COS version already exists with different contents: {key}")
+                return
+            stream.seek(0)
+            # Use the same COS operations as the site's existing deployment job.
+            client.put_object(
+                Bucket=bucket, Key=key, Body=stream,
+                ContentMD5=b64encode(md5.digest()).decode("ascii"),
+                ContentType=TYPES[path.suffix.lower()],
+                Metadata={"x-cos-meta-sha256": digest},
+            )
+            if not matches(remote_object(key)):
+                raise ValueError(f"COS upload verification failed: {key}")
         print(key, flush=True)
 
     for entry in entries:
@@ -161,7 +170,8 @@ def main():
         raise SystemExit(str(exc)) from None
     except Exception as exc:
         code = getattr(exc, "get_error_code", lambda: type(exc).__name__)()
-        raise SystemExit(f"PPT release failed: {code}") from None
+        status = getattr(exc, "get_status_code", lambda: "n/a")()
+        raise SystemExit(f"PPT release failed: {code} (HTTP {status})") from None
 
 
 if __name__ == "__main__":
