@@ -39,7 +39,7 @@
 
 请更新封面、页数、翻页、动态素材和 PPTX 下载入口，先提供预览，并检查桌面、手机、全屏、视频进度拖动和动图。告诉我具体改了哪些文件、哪些效果已验证、哪些仍需核对。
 
-等我明确说「上传」再按 README 上传 GitHub Release。等我明确说「切换上线」再推送正式站的版本修改，Actions 会先同步 COS 再发布首页。提交标题和说明用中文，保留上一版用于回退。
+等我明确说「推送」后，一次完成 GitHub Release 上传与发布，更新网站的 PPT 版本并推送 `main`。Actions 会先同步 COS，再自动切换正式站。推送后检查 Actions 和正式站。提交标题和说明用中文，保留上一版用于回退。
 ```
 
 ### 修改网页内容
@@ -103,7 +103,7 @@ flowchart LR
 
 ## 通过 GitHub 发布 PPT
 
-新版 PPT 附件先发布为 GitHub Release。获准上线后，把首页 `data-ppt-release` 切到该标签并推送 `main`。自动部署会在更新首页前完成 COS 同步。另有手动同步流程，可用于提前准备和验证附件。
+获得推送授权后，在同一次发布中上传并发布新版 PPT 的 GitHub Release，把首页 `data-ppt-release` 切到该标签，再推送 `main`。自动部署会在更新首页前完成 COS 同步。另有手动同步流程，可用于提前准备和验证附件。
 
 PPTX 原件与在线翻阅所需的高清页面、视频和 GIF 作为 Release 附件上传。PDF 可以用于本地导出页面，无需作为发布附件保留。GitHub 普通 Git 提交的单文件上限为 100 MiB，Release 单附件须小于 2 GiB。参见 [GitHub 大文件限制](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github) 和 [Release 附件限制](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)。
 
@@ -160,7 +160,7 @@ if ($LASTEXITCODE -ne 0) { throw "发布 Release 失败" }
 
 ### 4. 推送并自动上线
 
-发布 Release 后，先在本地核对网页。获得上线授权后，将新版网页配置推送到 `main`，这次推送会同时触发素材同步和正式站切换。
+发布前先在本地核对网页。Release 发布后，将已核对的新版网页配置推送到 `main`，这次推送会同时触发素材同步和正式站切换。
 
 - 更新 `index.html` 的 `data-ppt-release`、封面、页数和 PPTX 下载入口，更新 `app.js` 的页标题和逐页图片规则，以及 `slide-motion-data.js` 的动图、视频、封面和位置。源码里的 PPT 资源沿用本地相对路径，正式站部署时会指向选定的 COS 版本目录。
 - 如果 Release 缺失、仍为草稿，或资源校验失败，部署任务会停止，并保留现有正式首页。遇到同一版本目录已有不同文件，应为改动创建新修订标签。

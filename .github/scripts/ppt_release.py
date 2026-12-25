@@ -106,6 +106,8 @@ def sync(version, directory, remove_v13_pdf=False):
         raise ValueError("The V13 PDF cleanup requires the verified PPTX-only V13 manifest")
     for entry in entries:
         path = directory / entry["name"]
+        if not path.exists():
+            restore_parts(path, entry)
         if path.is_symlink() or not path.is_file() or path.stat().st_size != entry["bytes"]:
             raise ValueError(f"Missing file or incorrect size: {path.name}")
         if checksum(path) != entry["sha256"]:
@@ -167,6 +169,34 @@ def sync(version, directory, remove_v13_pdf=False):
                 print("COS bucket versioning created a delete marker", flush=True)
         print(f"Removed from current COS objects: {pdf_key}", flush=True)
     print(f"Ready: {prefix}{MANIFEST}", flush=True)
+
+
+def restore_parts(path, entry):
+    """Reassemble byte-for-byte assets when the Release uses smaller attachments."""
+    from shutil import copyfileobj
+
+    part_size = 40 * 1024 * 1024
+    part_count = (entry["bytes"] + part_size - 1) // part_size
+    parts = [path.with_name(f"{path.name}.{index:03d}.part") for index in range(1, part_count + 1)]
+    if not all(part.is_file() and not part.is_symlink() for part in parts):
+        return
+    remaining = entry["bytes"]
+    for part in parts:
+        expected = min(part_size, remaining)
+        if part.stat().st_size != expected:
+            raise ValueError(f"Incorrect part size: {part.name}")
+        remaining -= expected
+    temporary = path.with_name(path.name + ".joining")
+    try:
+        with temporary.open("xb") as output:
+            for part in parts:
+                with part.open("rb") as source:
+                    copyfileobj(source, output, length=1024 * 1024)
+        if checksum(temporary) != entry["sha256"]:
+            raise ValueError(f"Incorrect SHA-256 after joining: {path.name}")
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def main():
