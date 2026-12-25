@@ -4,58 +4,83 @@
   const base = new URL("../../", document.baseURI);
   const dialog = document.createElement("dialog");
   dialog.className = "model-video-dialog";
-  dialog.setAttribute("aria-label", "生成模型文件视频");
+  dialog.setAttribute("aria-labelledby", "case-video-title");
   dialog.innerHTML = `
+    <div class="model-video-frame">
+      <header class="model-video-header">
+        <h2 id="case-video-title"></h2>
+        <button class="model-video-close" type="button" aria-label="关闭视频"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </header>
     <div class="model-video-stage">
-      <button class="model-video-close" type="button" aria-label="关闭视频">×</button>
       <video playsinline preload="metadata"></video>
       <button class="model-video-toggle" type="button" aria-label="播放视频" hidden></button>
+      <div class="model-video-status" role="status">
+        <span>正在加载视频…</span>
+        <progress max="100" value="0"></progress>
+        <button type="button" hidden>重新加载</button>
+      </div>
+    </div>
       <div class="model-video-controls" hidden>
         <label class="model-video-track">
           <input type="range" min="0" max="1000" value="0" aria-label="播放进度" disabled>
         </label>
         <div class="model-video-toolbar">
           <span class="model-video-time">0:00 / 0:00</span>
-          <button type="button" class="model-video-mute" aria-label="静音"></button>
+          <div class="model-video-actions">
+            <button type="button" class="model-video-mute" aria-label="静音"></button>
+            <button type="button" class="model-video-fullscreen" aria-label="进入全屏" title="进入全屏" aria-pressed="false" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="fullscreen-expand" d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/><path class="fullscreen-collapse" d="M9 4v5H4m11-5v5h5M4 15h5v5m11-5h-5v5"/></svg>
+            </button>
+          </div>
         </div>
-      </div>
-      <div class="model-video-status" role="status">
-        <span>正在加载生成模型文件视频…</span>
-        <progress max="100" value="0"></progress>
-        <button type="button" hidden>重新加载</button>
       </div>
     </div>`;
   const style = document.createElement("style");
   style.textContent = `
-    .model-video-dialog { position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:0; border:0; background:#080b10; color:#fff; }
-    .model-video-dialog::backdrop { background:#080b10; }
-    .model-video-stage { width:100%; height:100%; display:grid; place-items:center; position:relative; }
-    .model-video-stage video { width:100%; height:100%; min-width:0; min-height:0; max-height:none; object-fit:contain; }
-    .model-video-stage [hidden] { display:none !important; }
-    .model-video-close { position:absolute; z-index:2; top:18px; right:18px; width:44px; height:44px; display:grid; place-items:center; border:1px solid #ffffff55; border-radius:50%; background:#17212cdd; color:white; font:28px/1 Arial,sans-serif; cursor:pointer; }
+    .model-video-dialog { --video-aspect:1.777778; position:fixed; inset:0; width:min(100% - 24px,1000px,calc((100dvh - 164px) * var(--video-aspect) + 2px)); max-width:none; max-height:calc(100dvh - 24px); margin:auto; padding:0; overflow:hidden; border:1px solid #8edbff55; border-radius:16px; background:#0e1d2e; color:#fff; box-shadow:0 24px 80px #0009; }
+    .model-video-dialog::backdrop { background:#040b15b8; backdrop-filter:blur(5px); }
+    .model-video-frame { display:flex; flex-direction:column; position:relative; max-height:calc(100dvh - 26px); }
+    .model-video-frame:fullscreen { width:100vw; height:100dvh; max-height:none; background:#000; }
+    .model-video-header { display:flex; flex:none; align-items:center; justify-content:space-between; gap:12px; min-height:56px; padding:8px 14px 8px 18px; background:#0e1d2e; border-bottom:1px solid #8edbff29; }
+    .model-video-header h2 { min-width:0; margin:0; color:#edf5ff; font-size:clamp(14px,2vw,18px); line-height:1.4; letter-spacing:normal; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .model-video-stage { width:100%; aspect-ratio:var(--video-aspect); display:grid; place-items:center; position:relative; flex:1 1 auto; min-height:0; background:#080b10; }
+    .model-video-frame:fullscreen .model-video-stage { flex:1; aspect-ratio:auto; }
+    .model-video-frame:fullscreen .model-video-header { position:absolute; z-index:3; top:0; right:0; border:0; background:transparent; }
+    .model-video-frame:fullscreen .model-video-header h2 { display:none; }
+    .model-video-stage video { position:absolute; inset:0; width:100%; height:100%; min-width:0; min-height:0; max-height:none; object-fit:contain; }
+    .model-video-dialog [hidden] { display:none; }
+    .model-video-dialog button { position:static; inset:auto; font:inherit; }
+    .model-video-dialog .model-video-close { width:38px; height:38px; display:grid; flex:none; place-items:center; padding:0; border:1px solid #ffffff32; border-radius:50%; background:#ffffff0b; color:white; font:24px/1 Arial,sans-serif; cursor:pointer; }
     .model-video-close:hover { background:#344454; }
+    .model-video-close svg { width:20px; height:20px; }
     .model-video-status { position:absolute; z-index:1; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; background:#080b10; font:15px/1.5 sans-serif; }
     .model-video-status progress { width:min(260px,75vw); accent-color:#80d8ef; }
     .model-video-status button { border:1px solid #ffffff55; border-radius:8px; background:#17212c; color:white; padding:8px 16px; cursor:pointer; }
-    .model-video-toggle,.model-video-mute { display:grid; place-items:center; padding:0; color:#fff; cursor:pointer; }
-    .model-video-toggle { position:absolute; inset:50% auto auto 50%; transform:translate(-50%,-50%); width:62px; height:62px; border-radius:50%; border:1px solid #ffffff85; background:#14283cbb; opacity:0; pointer-events:none; transition:opacity .22s; }
+    .model-video-toggle,.model-video-actions button { display:grid; place-items:center; padding:0; color:#fff; cursor:pointer; }
+    .model-video-dialog .model-video-toggle { position:absolute; inset:50% auto auto 50%; transform:translate(-50%,-50%); width:62px; height:62px; border-radius:50%; border:1px solid #ffffff85; background:#14283cbb; opacity:0; pointer-events:none; transition:opacity .22s; }
     .model-video-toggle:hover,.model-video-toggle:focus-visible,.model-video-stage:hover .model-video-toggle,.model-video-stage.is-paused .model-video-toggle { opacity:1; pointer-events:auto; }
-    .model-video-controls { position:absolute; inset:auto 0 0; padding:14px clamp(14px,3vw,32px) max(10px,env(safe-area-inset-bottom)); background:linear-gradient(transparent,#080b10e8 75%); }
-    .model-video-track { display:flex; align-items:center; min-height:32px; }
+    .model-video-controls { flex:none; z-index:2; padding:6px 16px 0; background:#0e1d2e; border-top:1px solid #8edbff29; }
+    .model-video-frame:fullscreen .model-video-controls { position:absolute; inset:auto 0 0; border:0; padding:14px 24px max(10px,env(safe-area-inset-bottom)); background:linear-gradient(transparent,#080b10e8 75%); }
+    .model-video-track { display:flex; align-items:center; min-height:20px; }
     .model-video-track input { width:100%; margin:0; height:5px; appearance:none; border-radius:999px; background:linear-gradient(90deg,#82ddff var(--progress,0%),#ffffff55 var(--progress,0%)); cursor:pointer; }
     .model-video-track input:disabled { opacity:.65; cursor:default; }
     .model-video-track input::-webkit-slider-thumb { appearance:none; width:14px; height:14px; border-radius:50%; background:#a6eaff; }
     .model-video-track input::-moz-range-thumb { width:14px; height:14px; border:0; border-radius:50%; background:#a6eaff; }
     .model-video-toolbar { display:flex; align-items:center; justify-content:space-between; font-size:13px; font-variant-numeric:tabular-nums; }
-    .model-video-mute { width:38px; height:34px; border:0; border-radius:6px; background:none; }
+    .model-video-actions { display:flex; gap:6px; }
+    .model-video-actions button { width:44px; height:44px; border:0; border-radius:6px; background:none; }
+    .model-video-fullscreen[aria-pressed=true] .fullscreen-expand,.model-video-fullscreen[aria-pressed=false] .fullscreen-collapse { display:none; }
     .model-video-toggle svg { width:30px; height:30px; }
-    .model-video-mute svg { width:21px; height:21px; }
-    .model-video-stage :focus-visible { outline:2px solid #a7e7ff; outline-offset:4px; }
+    .model-video-actions svg { width:22px; height:22px; }
+    .model-video-frame :focus-visible { outline:2px solid #a7e7ff; outline-offset:2px; }
     @media(prefers-reduced-motion:reduce) { .model-video-toggle { transition:none; } }
   `;
   document.head.append(style);
   document.body.append(dialog);
   const video = dialog.querySelector("video");
+  const frame = dialog.querySelector(".model-video-frame");
+  const title = dialog.querySelector("#case-video-title");
+  const fullscreen = dialog.querySelector(".model-video-fullscreen");
   const stage = dialog.querySelector(".model-video-stage");
   const toggle = dialog.querySelector(".model-video-toggle");
   const controls = dialog.querySelector(".model-video-controls");
@@ -66,7 +91,7 @@
   const message = status.querySelector("span");
   const progress = status.querySelector("progress");
   const retry = status.querySelector("button");
-  let controller, objectUrl, opener, isPoster;
+  let controller, objectUrl, opener, isPoster, previousUrl;
   const closeButton = dialog.querySelector(".model-video-close");
   const icons = {
     play: '<path d="M8 5.5v13l11-6.5z" fill="currentColor"/>',
@@ -105,6 +130,21 @@
     if (controls.hidden) return;
     if (video.paused) video.play().catch(() => {});
     else video.pause();
+  }
+  function activeFullscreen() {
+    return document.fullscreenElement || document.webkitFullscreenElement;
+  }
+  function updateFullscreen() {
+    const active = activeFullscreen() === frame;
+    const label = active ? "退出全屏" : "进入全屏";
+    fullscreen.hidden = !(
+      (document.fullscreenEnabled && frame.requestFullscreen) ||
+      (document.webkitFullscreenEnabled && frame.webkitRequestFullscreen) ||
+      (video.webkitSupportsFullscreen && video.webkitEnterFullscreen)
+    );
+    fullscreen.title = label;
+    fullscreen.setAttribute("aria-label", label);
+    fullscreen.setAttribute("aria-pressed", String(active));
   }
   function startVideo(src) {
     video.src = src;
@@ -152,13 +192,41 @@
     if (dialog.open) return;
     opener = button;
     isPoster = button.id === "making-video";
-    dialog.setAttribute("aria-label", isPoster ? "海报设计与 PSD 导出" : "生成模型文件视频");
+    const url = new URL(location.href);
+    url.searchParams.delete("video");
+    url.hash = isPoster ? "christmas-case" : "gearbox-case";
+    previousUrl = url.href;
+    url.searchParams.set("video", isPoster ? "design-poster-psd" : "design-model-file");
+    history.replaceState(history.state, "", url);
+    title.textContent = isPoster ? "海报设计与 PSD 导出" : "生成模型文件";
+    dialog.style.removeProperty("--video-aspect");
+    updateFullscreen();
     document.querySelectorAll("video,audio").forEach(media => media.pause());
     dialog.showModal();
     closeButton.focus();
     load();
   }
   closeButton.addEventListener("click", () => dialog.close());
+  fullscreen.addEventListener("click", async () => {
+    const exit = document.exitFullscreen || document.webkitExitFullscreen;
+    const enter = document.fullscreenEnabled ? frame.requestFullscreen :
+      document.webkitFullscreenEnabled ? frame.webkitRequestFullscreen : null;
+    try {
+      if (activeFullscreen() === frame) await exit?.call(document);
+      else if (enter) await enter.call(frame);
+      else if (video.webkitSupportsFullscreen) video.webkitEnterFullscreen();
+    } catch (_) {}
+  });
+  for (const event of ["fullscreenchange", "webkitfullscreenchange"]) {
+    document.addEventListener(event, updateFullscreen);
+  }
+  function fitVideoWindow() {
+    if (!dialog.open || !video.videoWidth || !video.videoHeight) return;
+    dialog.style.setProperty("--video-aspect", video.videoWidth / video.videoHeight);
+  }
+  video.addEventListener("loadedmetadata", fitVideoWindow);
+  video.addEventListener("resize", fitVideoWindow);
+  video.addEventListener("loadedmetadata", updateFullscreen);
   retry.addEventListener("click", load);
   toggle.addEventListener("click", togglePlayback);
   video.addEventListener("click", togglePlayback);
@@ -180,6 +248,11 @@
     retry.hidden = false;
   });
   dialog.addEventListener("close", () => {
+    history.replaceState(history.state, "", previousUrl);
+    if (activeFullscreen() === frame) {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      Promise.resolve(exit?.call(document)).catch(() => {});
+    }
     controller?.abort();
     video.pause();
     video.removeAttribute("src");
@@ -197,4 +270,16 @@
     button.title = "播放海报设计与 PSD 导出视频";
     button.addEventListener("click", () => open(button));
   }
+  const sharedVideo = new URLSearchParams(location.search).get("video");
+  if (sharedVideo === "design-model-file") open(modelButton);
+  if (sharedVideo === "design-poster-psd" && button) open(button);
+
+  const safetyPlayer = document.querySelector("#safety-video video");
+  function locateSafetyVideo() {
+    const url = new URL(location.href);
+    url.hash = "safety-video";
+    history.replaceState(history.state, "", url);
+  }
+  safetyPlayer.addEventListener("pointerdown", locateSafetyVideo);
+  safetyPlayer.addEventListener("focus", locateSafetyVideo);
 })();

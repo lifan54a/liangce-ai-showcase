@@ -2,8 +2,8 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="了解良策AI的企业AI落地服务，观看31个演示视频与13条AI视频创作作品，体验AIGC图像、短视频与多语言案例效果，并翻阅26页V13公司介绍。">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="description" content="了解良策AI的企业AI落地服务，观看33个演示视频与13条AI视频创作作品，体验AIGC图像、短视频与多语言案例效果，并翻阅26页V13公司介绍。">
   <title>良策AI · 企业应用案例展示</title>
   <link rel="icon" href="templates/favicon.ico" sizes="32x32">
 <link rel="icon" type="image/png" sizes="32x32" href="templates/icon-32.png">
@@ -12,14 +12,37 @@
 <link rel="manifest" href="templates/site.webmanifest">
 <meta name="theme-color" content="#1e3a6e">
 <meta property="og:image" content="templates/icon-512.png">
-  <link rel="stylesheet" href="styles.css?v=center-fix-1">
+  <script>
+    let themePreference;
+    try { themePreference = localStorage.getItem("showcase-theme"); } catch {}
+    function applyTheme() {
+      const dark = themePreference !== "light";
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+      document.querySelector('meta[name="theme-color"]').content = dark ? "#101011" : "#ffffff";
+      const toggle = document.getElementById("theme-toggle");
+      if (toggle) {
+        toggle.title = dark ? "切换到浅色模式" : "切换到深色模式";
+        toggle.setAttribute("aria-label", toggle.title);
+      }
+    }
+    applyTheme();
+    document.addEventListener("DOMContentLoaded", () => {
+      applyTheme();
+      document.getElementById("theme-toggle").addEventListener("click", () => {
+        themePreference = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+        try { localStorage.setItem("showcase-theme", themePreference); } catch {}
+        applyTheme();
+      });
+    });
+  </script>
+  <link rel="stylesheet" href="styles.css?v=deck-preview2">
   <script src="media-data.js?v=center-fix-1" defer></script>
   <script src="video-parts.js?v=v12-0524f2ee" defer></script>
   <script src="stream-data.js?v=v12-0524f2ee" defer></script>
   <script src="vendor/hls-1.7.4.light.min.js" defer></script>
   <script src="stream-player.js?v=stream-playback-1123" defer></script>
   <script src="slide-motion-data.js?v=v13-lead-font" defer></script>
-  <script src="app.js?v=v13-lead-font" defer></script>
+  <script src="app.js?v=deck-preview2" defer></script>
 <style id="lc-brand-shell-style">
 /* ==========================================================================
    良策AI 网页外壳 · shell.css
@@ -337,7 +360,7 @@ body.lc-zoom-lock{overflow:hidden}
 .lc-ft .lc-fs-link{color:#1e3a6e}
 .lc-ft .lc-fs-card span{color:#596176}
 @media(max-width:1100px) and (min-width:761px){.lc-ft .lc-ft-in{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:48px;row-gap:32px}.lc-ft .lc-ft-brand{grid-column:1;grid-row:1}.lc-ft .lc-ft-nav{grid-column:1;grid-row:2}.lc-ft .lc-ft-contact{grid-column:2;grid-row:1}.lc-ft .lc-ft-qr{grid-column:2;grid-row:2;justify-self:start;padding-top:0}}
-@media(max-width:680px){.site-header.lc-hd .header-inner{height:70px}.site-header .lc-brand .lc-hd-logo{height:28px}}
+@media(max-width:680px){.site-header.lc-hd .header-inner{height:auto}.site-header .lc-brand .lc-hd-logo{height:28px}}
 @media(max-width:760px){.lc-ft .lc-ft-slogan{font-size:18px}.lc-ft .lc-ft-desc{font-size:14px}.lc-ft .lc-ft-col h4{font-size:16px}.lc-ft .lc-ft-item-name,.lc-ft .lc-ft-item-sub,.lc-ft .lc-ft-contact .lc-ft-item-name{font-size:14px}.lc-ft .lc-ft-nav,.lc-ft .lc-ft-contact{align-self:stretch}.lc-ft .lc-ft-qr span,.lc-ft .lc-ft-bar{font-size:12px}}
 
 /* 补齐键盘展开，沿用首末卡片的原有左右对齐。 */
@@ -367,7 +390,19 @@ dialog.lc-zoom .lc-zoom-tip{position:absolute;bottom:22px;left:0;right:0;margin:
   <header class="site-header lc-hd lc-skin-dark">
     <div class="container header-inner">
       <a class="lc-brand" href="#top" aria-label="良策AI 首页"><img class="lc-hd-logo lc-logo-light" src="templates/logo-light.png" alt="良策AI" width="480" height="158"><img class="lc-hd-logo lc-logo-dark" src="templates/logo-dark.png" alt="良策AI" width="480" height="157"></a>
-      <nav aria-label="主要导航"><a href="assets/case-library/index.html">案例库</a><a href="#cases">案例展示</a><a href="#aigc">AIGC 创意</a><a href="#ai-video-lab">AI 视频创作</a><a href="#company">公司介绍</a><button class="header-action" type="button" data-open-deck>翻阅 PPT <span aria-hidden="true">↗</span></button></nav>
+      <nav aria-label="主要导航">
+        <a class="button button-white case-library-nav" href="assets/case-library/index.html">案例库 <span aria-hidden="true">↗</span></a>
+        <a href="#cases">案例展示</a>
+        <a href="#aigc">AIGC 创意</a>
+        <a href="#ai-video-lab">AI 视频创作</a>
+        <a href="#company">公司介绍</a>
+      </nav>
+      <button id="theme-toggle" type="button" aria-label="切换主题">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true">
+          <path class="moon" d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/>
+          <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></g>
+        </svg>
+      </button>
     </div>
   </header>
   <main id="top">
@@ -379,13 +414,10 @@ dialog.lc-zoom .lc-zoom-tip{position:absolute;bottom:22px;left:0;right:0;margin:
           <p class="hero-description">通过驻场共创、应用研发与实施，<br class="desktop-break">帮助企业将 AI 融入岗位工作。</p>
           <div class="hero-actions"><a class="button button-white" href="#business-video-library">观看演示视频 <span aria-hidden="true">↓</span></a><a class="button button-outline" href="#company">了解良策AI <span aria-hidden="true">↓</span></a></div>
         </div>
-        <div class="hero-stage" data-tilt>
-          <div class="stage-layer stage-layer-back" aria-hidden="true"><img src="assets/slides-v13/slide-09-lead.png" alt="" width="1600" height="900"></div>
-          <div class="stage-layer stage-layer-middle" aria-hidden="true"><img src="assets/slides-v13/slide-07-lead.png" alt="" width="1600" height="900"></div>
+        <div class="hero-stage">
           <button class="hero-deck" type="button" data-open-deck aria-label="翻阅良策AI公司介绍V13，共26页">
-          <div class="preview-label"><span>公司介绍</span><span>26 页 <span aria-hidden="true">↗</span></span></div>
           <img src="assets/slides-v13/slide-01.png?v=alignment" alt="良策AI公司介绍封面：让AI融入企业" width="1600" height="900" fetchpriority="high">
-          <div class="preview-footer"><span>深圳良策人智科技有限公司</span><span>点击翻阅 <span aria-hidden="true">→</span></span></div>
+          <span>翻阅公司介绍</span><span class="deck-pages">26 页</span><span aria-hidden="true">↗</span>
           </button>
         </div>
       </div>
@@ -402,7 +434,7 @@ dialog.lc-zoom .lc-zoom-tip{position:absolute;bottom:22px;left:0;right:0;margin:
       <div class="business-video-library" id="business-video-library">
         <div class="catalog-subheading"><h3 id="business-videos-title">演示视频</h3></div>
         <div class="case-search-row"><label for="case-search">搜索演示视频</label><div class="case-search-field"><input id="case-search" type="search" placeholder="搜索群聊、合同、库存" autocomplete="off"><button id="case-search-clear" type="button" aria-label="清空搜索" hidden>清空</button></div></div>
-        <div class="case-toolbar"><div class="filters" role="group" aria-label="按业务场景筛选"><button type="button" class="filter active" data-filter="all" aria-pressed="true">全部视频 <span>33</span></button><button type="button" class="filter" data-filter="private" aria-pressed="false">私域运营 <span>10</span></button><button type="button" class="filter" data-filter="ecommerce" aria-pressed="false">电商运营 <span>9</span></button><button type="button" class="filter" data-filter="finance" aria-pressed="false">财务 / ERP <span>5</span></button><button type="button" class="filter" data-filter="legal" aria-pressed="false">法务 <span>5</span></button><button type="button" class="filter" data-filter="design" aria-pressed="false">设计 <span>2</span></button><button type="button" class="filter" data-filter="hr" aria-pressed="false">人事 <span>1</span></button><button type="button" class="filter" data-filter="operations" aria-pressed="false">社群运营 <span>1</span></button></div><span class="case-count" id="case-count" aria-live="polite">展示 8 / 全部 33 条视频</span></div>
+        <div class="case-toolbar"><div class="filters" role="group" aria-label="按业务场景筛选"><button type="button" class="filter active" data-filter="all" aria-pressed="true">全部视频 <span>33</span></button><button type="button" class="filter" data-filter="private" aria-pressed="false">私域运营 <span>10</span></button><button type="button" class="filter" data-filter="ecommerce" aria-pressed="false">电商运营 <span>9</span></button><button type="button" class="filter" data-filter="finance" aria-pressed="false">财务 / ERP <span>5</span></button><button type="button" class="filter" data-filter="legal" aria-pressed="false">法务 <span>5</span></button><button type="button" class="filter" data-filter="design" aria-pressed="false">设计 <span>2</span></button><button type="button" class="filter" data-filter="hr" aria-pressed="false">人事 <span>1</span></button><button type="button" class="filter" data-filter="operations" aria-pressed="false">社群运营 <span>1</span></button></div></div>
         <div class="case-grid" id="case-grid" aria-labelledby="business-videos-title"></div>
         <div class="case-empty" id="case-empty" hidden><p>没有找到匹配的视频，试试其他关键词或查看全部演示视频。</p><button type="button" class="button button-outline" id="case-reset">查看全部视频</button></div>
         <div class="catalog-actions"><button type="button" class="button button-outline" id="case-expand" aria-controls="case-grid" aria-expanded="false">查看全部 33 条视频</button></div>
@@ -593,8 +625,9 @@ dialog.lc-zoom .lc-zoom-tip{position:absolute;bottom:22px;left:0;right:0;margin:
 </footer>
   <dialog id="video-dialog" class="media-dialog" aria-labelledby="video-title">
     <div id="video-presentation" class="video-presentation">
-    <div class="dialog-header"><div><p class="dialog-kicker" id="video-category"></p><h2 id="video-title"></h2></div><div class="video-header-actions"><button class="text-link" type="button" id="video-fullscreen">进入全屏</button><button class="close-button" type="button" data-close-video aria-label="关闭视频"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
-    <div class="video-stage"><video id="case-player" playsinline preload="none" aria-labelledby="video-title" tabindex="0"></video><button class="video-center-toggle" id="video-center-toggle" type="button" aria-label="播放视频"></button><div class="video-custom-controls"><input id="video-seek" type="range" min="0" max="1000" value="0" aria-label="视频进度"><div class="video-control-row"><span id="video-time" aria-label="播放时间">0:00 / 0:00</span><button id="video-mute" type="button" aria-label="静音"></button></div></div><div class="video-load-state" data-video-loader="case-player" hidden><p role="status" aria-live="polite"></p><progress max="100" value="0" aria-label="视频加载进度"></progress><button class="button button-outline" type="button" data-video-retry hidden>重新加载</button></div></div>
+    <div class="dialog-header"><div><p class="dialog-kicker" id="video-category"></p><h2 id="video-title"></h2></div><div class="video-header-actions"><button class="close-button" type="button" data-close-video aria-label="关闭视频"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
+    <div class="video-stage"><video id="case-player" playsinline preload="none" aria-labelledby="video-title" tabindex="0"></video><button class="video-center-toggle" id="video-center-toggle" type="button" aria-label="播放视频"></button><div class="video-load-state" data-video-loader="case-player" hidden><p role="status" aria-live="polite"></p><progress max="100" value="0" aria-label="视频加载进度"></progress><button class="button button-outline" type="button" data-video-retry hidden>重新加载</button></div></div>
+    <div class="video-custom-controls"><input id="video-seek" type="range" min="0" max="1000" value="0" aria-label="视频进度"><div class="video-control-row"><span id="video-time" aria-label="播放时间">0:00 / 0:00</span><div class="video-control-actions"><button id="video-mute" type="button" aria-label="静音"></button><button id="video-fullscreen" type="button" aria-label="进入全屏" aria-pressed="false" title="进入全屏" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="fullscreen-expand" d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/><path class="fullscreen-collapse" d="M9 4v5H4m11-5v5h5M4 15h5v5m11-5h-5v5"/></svg></button></div></div></div>
     <p class="media-error" id="video-error" role="alert" hidden>视频暂时无法播放，请重新加载。</p>
     <div class="video-info"><div><p id="video-description"></p><p class="playback-hint">拖动进度条跳转 · 空格暂停 / 继续</p></div><a id="video-download" class="text-link" download hidden>下载视频 <span aria-hidden="true">↓</span></a></div>
     </div>

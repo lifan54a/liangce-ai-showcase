@@ -72,6 +72,7 @@ const player = document.querySelector("#case-player");
 let currentSlide = 0;
 let videoOpener;
 let deckOpener;
+let previousMediaUrl;
 const deckPresentation = document.querySelector("#deck-presentation");
 const deckContent = document.querySelector("#deck-slide-content");
 const slideStage = document.querySelector("#deck-slide-stage");
@@ -502,6 +503,23 @@ function currentFullscreenElement() {
   return document.fullscreenElement || document.webkitFullscreenElement;
 }
 
+function mediaUrl(key, value) {
+  const url = new URL(location.href);
+  url.searchParams.delete("ppt");
+  url.searchParams.delete("video");
+  if (key) {
+    url.searchParams.set(key, value);
+    url.hash = "";
+  }
+  return url;
+}
+
+function restoreMediaUrl() {
+  if (!previousMediaUrl) return;
+  history.replaceState(history.state, "", previousMediaUrl);
+  previousMediaUrl = null;
+}
+
 function updateFullscreenButton() {
   const active = currentFullscreenElement();
   const inDeck = deckPresentation.classList.contains("is-presenting");
@@ -532,15 +550,26 @@ function exitDeckFullscreen() {
 function updateVideoFullscreenButton() {
   const active = currentFullscreenElement();
   const inVideo = active === videoPresentation || (active && videoPresentation.contains(active));
-  videoFullscreenButton.hidden = !videoPresentation.requestFullscreen && !videoPresentation.webkitRequestFullscreen;
-  videoFullscreenButton.textContent = inVideo ? "退出全屏" : "进入全屏";
+  videoFullscreenButton.hidden = !(
+    (document.fullscreenEnabled && videoPresentation.requestFullscreen) ||
+    (document.webkitFullscreenEnabled && videoPresentation.webkitRequestFullscreen) ||
+    (player.webkitSupportsFullscreen && player.webkitEnterFullscreen)
+  );
+  const label = inVideo ? "退出全屏" : "进入全屏";
+  videoFullscreenButton.title = label;
+  videoFullscreenButton.setAttribute("aria-label", label);
   videoFullscreenButton.setAttribute("aria-pressed", String(Boolean(inVideo)));
 }
 
 function enterVideoFullscreen() {
-  const request = videoPresentation.requestFullscreen || videoPresentation.webkitRequestFullscreen;
-  if (!request || currentFullscreenElement() === videoPresentation) return;
+  const request = document.fullscreenEnabled ? videoPresentation.requestFullscreen :
+    document.webkitFullscreenEnabled ? videoPresentation.webkitRequestFullscreen : null;
+  if (currentFullscreenElement() === videoPresentation) return;
   try {
+    if (!request) {
+      if (player.webkitSupportsFullscreen) player.webkitEnterFullscreen();
+      return;
+    }
     Promise.resolve(request.call(videoPresentation)).then(() => {
       if (!videoDialog.open) exitOwnedFullscreen(videoPresentation);
       else player.focus({ preventScroll: true });
@@ -549,22 +578,16 @@ function enterVideoFullscreen() {
 }
 
 let videoControlsTimer;
-let videoWasFullscreen = false;
-function revealVideoControls() {
+function revealVideoControls(event) {
   videoPresentation.classList.add("video-controls-visible");
   clearTimeout(videoControlsTimer);
-  videoControlsTimer = setTimeout(() => videoPresentation.classList.remove("video-controls-visible"), 2400);
+  const touchInput = event?.pointerType === "touch" || event?.pointerType === "pen";
+  videoControlsTimer = setTimeout(() => videoPresentation.classList.remove("video-controls-visible"),
+    touchInput || matchMedia("(pointer: coarse)").matches ? 6000 : 2400);
 }
 videoPresentation.addEventListener("pointermove", revealVideoControls);
 videoPresentation.addEventListener("pointerdown", revealVideoControls);
 videoPresentation.addEventListener("keydown", revealVideoControls);
-for (const name of ["fullscreenchange", "webkitfullscreenchange"]) {
-  document.addEventListener(name, () => {
-    const owned = currentFullscreenElement() === videoPresentation;
-    if (videoWasFullscreen && !owned && videoDialog.open) videoDialog.close();
-    videoWasFullscreen = owned;
-  });
-}
 videoDialog.addEventListener("close", () => { clearTimeout(videoControlsTimer); videoPresentation.classList.remove("video-controls-visible"); });
 const centerToggle = document.querySelector("#video-center-toggle");
 const videoSeek = document.querySelector("#video-seek");
@@ -606,15 +629,18 @@ for (const event of ["play", "pause", "ended", "timeupdate", "seeking", "seeked"
 player.addEventListener("click", () => { if (player.paused) player.play().catch(() => {}); else player.pause(); });
 updateCustomVideoControls();
 videoFullscreenButton.addEventListener("click", () => {
-  if (currentFullscreenElement()) exitOwnedFullscreen(videoPresentation);
+  if (currentFullscreenElement() === videoPresentation) exitOwnedFullscreen(videoPresentation);
   else enterVideoFullscreen();
 });
 updateVideoFullscreenButton();
 
-function enterDeckFullscreen() {
+function enterDeckFullscreen(pointerType) {
   closeSlideOverview(false);
   hideSlideControls();
   deckPresentation.classList.add("is-presenting");
+  if (pointerType === "touch" || pointerType === "pen" || matchMedia("(pointer: coarse)").matches) {
+    showSlideControls(6000);
+  }
   updateFullscreenButton();
   requestAnimationFrame(resizeSlideCanvas);
   const request = deckPresentation.requestFullscreen || deckPresentation.webkitRequestFullscreen;
@@ -646,6 +672,7 @@ function closeDeckVideo(restoreFocus = true) {
   hideVideoLoad(deckPlayer);
   if (activeVideo === deckPlayer) activeVideo = null;
   deckVideoOverlay.hidden = true;
+  if (deckDialog.open) history.replaceState(history.state, "", mediaUrl("ppt", "company"));
   deckContent.inert = false;
   deckPlayer.pause();
   if (currentFullscreenElement() === deckPlayer) {
@@ -662,6 +689,7 @@ function closeDeckVideo(restoreFocus = true) {
 
 function openDeckVideo(item, opener) {
   deckVideoOpener = opener;
+  history.replaceState(history.state, "", mediaUrl("video", item.id));
   document.querySelector("#deck-video-title").textContent = item.title;
   document.querySelector("#deck-video-feedback").hidden = true;
   deckPlayer.poster = item.poster || `assets/posters/${item.id}.jpg`;
@@ -670,7 +698,6 @@ function openDeckVideo(item, opener) {
   deckVideoOverlay.hidden = false;
   deckContent.inert = true;
   deckPlayer.focus({ preventScroll: true });
-  enterDeckFullscreen();
   loadPlayableVideo(deckPlayer, path);
 }
 
@@ -863,9 +890,9 @@ deckPlayer.addEventListener("error", () => {
   if (deckVideoOverlay.hidden) return;
   if (deckPlayer.dataset.playback !== "hls") showVideoFailure(deckPlayer);
 });
-deckFullscreenButton.addEventListener("click", () => {
-  if (currentFullscreenElement()) exitDeckFullscreen();
-  else enterDeckFullscreen();
+deckFullscreenButton.addEventListener("click", event => {
+  if (deckPresentation.classList.contains("is-presenting")) exitDeckFullscreen();
+  else enterDeckFullscreen(event.pointerType);
 });
 for (const name of ["fullscreenchange", "webkitfullscreenchange"]) {
   document.addEventListener(name, () => {
@@ -1056,9 +1083,6 @@ function updateCaseCatalog() {
     filter.classList.toggle("active", active);
     filter.setAttribute("aria-pressed", String(active));
   });
-  document.querySelector("#case-count").textContent = terms.length ? `找到 ${count} 条视频` :
-    selectedCaseFilter === "all" ? (previewOnly ? `展示 ${Math.min(count, casePreviewLimit)} / 全部 ${count} 条视频` : `全部 ${count} 条视频`) :
-      `${categoryLabels[selectedCaseFilter]} · ${count} 条视频`;
   document.querySelector("#case-empty").hidden = count > 0;
   caseSearchClear.hidden = !caseSearch.value;
   caseExpand.parentElement.hidden = selectedCaseFilter !== "all" || terms.length > 0 || count <= casePreviewLimit;
@@ -1108,7 +1132,11 @@ function bindVideoPrefetch(button, path) {
 }
 
 function openVideo(item, opener) {
+  previousMediaUrl = mediaUrl();
+  history.replaceState(history.state, "", mediaUrl("video", item.id));
   videoOpener = opener;
+  const portrait = Boolean(item.kind) || item.id.startsWith("aigc-reel-");
+  videoDialog.style.setProperty("--video-aspect", portrait ? 9 / 16 : 16 / 9);
   document.querySelector("#video-title").textContent = item.title;
   document.querySelector("#video-category").textContent = categoryLabels[item.category];
   document.querySelector("#video-description").textContent = item.description;
@@ -1120,18 +1148,28 @@ function openVideo(item, opener) {
   videoDialog.showModal();
   document.body.classList.add("dialog-open");
   document.querySelectorAll("video,audio").forEach(media => media.pause());
-  enterVideoFullscreen();
+  revealVideoControls();
   loadPlayableVideo(player, path);
 }
 
+function fitVideoWindow() {
+  if (!videoDialog.open || !player.videoWidth || !player.videoHeight) return;
+  videoDialog.style.setProperty("--video-aspect", player.videoWidth / player.videoHeight);
+}
+player.addEventListener("loadedmetadata", fitVideoWindow);
+player.addEventListener("resize", fitVideoWindow);
+player.addEventListener("loadedmetadata", updateVideoFullscreenButton);
+const aigcReels = [];
 document.querySelectorAll("[data-aigc-reel]").forEach(button => {
   const key = button.dataset.aigcReel;
   bindVideoPrefetch(button, `assets/aigc/video/reel_${key}.mp4`);
   const title = key === "c" ? "AIGC 竖版成片" : `AIGC 短视频 ${key.toUpperCase()}`;
-  button.addEventListener("click", () => openVideo({
+  const item = {
     id: `aigc-reel-${key}`, title, category: "aigc", description: "AIGC 内容生产案例 · 9:16 竖版短视频。",
     videoPath: `assets/aigc/video/reel_${key}.mp4`, poster: `assets/aigc/video/poster_${key}.jpg`
-  }, button));
+  };
+  aigcReels.push(item);
+  button.addEventListener("click", () => openVideo(item, button));
 });
 
 player.addEventListener("error", () => {
@@ -1139,6 +1177,7 @@ player.addEventListener("error", () => {
 });
 document.querySelector("[data-close-video]").addEventListener("click", () => videoDialog.close());
 videoDialog.addEventListener("close", () => {
+  restoreMediaUrl();
   cancelVideoLoad(player);
   hideVideoLoad(player);
   if (activeVideo === player) activeVideo = null;
@@ -1211,23 +1250,28 @@ function showSlide(index, scrollThumbnail = true) {
   resizeSlideCanvas();
 }
 
-document.querySelectorAll("[data-open-deck]").forEach(button => {
-  button.addEventListener("click", () => {
-    deckOpener = button;
-    deckDialog.showModal();
-    document.body.classList.add("dialog-open");
-    document.querySelectorAll("video,audio").forEach(media => media.pause());
-    showSlide(currentSlide, false);
-    enterDeckFullscreen();
-    requestAnimationFrame(() => {
-      resizeSlideCanvas();
-      thumbnails.children[currentSlide].scrollIntoView({ block: "nearest", inline: "nearest" });
-      slideCanvas.focus({ preventScroll: true });
-    });
+function openDeck(opener, activateFullscreen = true, pointerType) {
+  previousMediaUrl = mediaUrl();
+  history.replaceState(history.state, "", mediaUrl("ppt", "company"));
+  deckOpener = opener;
+  deckDialog.showModal();
+  document.body.classList.add("dialog-open");
+  document.querySelectorAll("video,audio").forEach(media => media.pause());
+  showSlide(currentSlide, false);
+  if (activateFullscreen) enterDeckFullscreen(pointerType);
+  requestAnimationFrame(() => {
+    if (!deckDialog.open) return;
+    resizeSlideCanvas();
+    slideCanvas.focus({ preventScroll: true });
   });
+}
+
+document.querySelectorAll("[data-open-deck]").forEach(button => {
+  button.addEventListener("click", event => openDeck(button, true, event.pointerType));
 });
 document.querySelectorAll("[data-close-deck]").forEach(button => button.addEventListener("click", () => deckDialog.close()));
 deckDialog.addEventListener("close", () => {
+  restoreMediaUrl();
   closeDeckVideo(false);
   clearSlideMotion();
   document.body.classList.remove("dialog-open");
@@ -1250,11 +1294,11 @@ let slideSwipe = null;
 let lastHorizontalWheel = 0;
 let lastWheelEvent = 0;
 let wheelDistance = 0;
-function showSlideControls() {
+function showSlideControls(duration = 1800) {
   if (!deckPresentation.classList.contains("is-presenting")) return;
   slideStage.classList.add("controls-visible");
   clearTimeout(slideControlsTimer);
-  slideControlsTimer = setTimeout(() => slideStage.classList.remove("controls-visible"), 1800);
+  slideControlsTimer = setTimeout(() => slideStage.classList.remove("controls-visible"), duration);
 }
 function hideSlideControls() {
   clearTimeout(slideControlsTimer);
@@ -1263,14 +1307,15 @@ function hideSlideControls() {
 slideStage.addEventListener("pointermove", event => {
   if (event.pointerType === "mouse") showSlideControls();
 });
-slideStage.addEventListener("pointerleave", hideSlideControls);
 slideStage.addEventListener("dragstart", event => {
   if (deckPresentation.classList.contains("is-presenting")) event.preventDefault();
 });
 slideStage.addEventListener("pointerdown", event => {
   if (!deckPresentation.classList.contains("is-presenting") || !event.isPrimary || event.button !== 0) return;
+  if (event.pointerType === "touch" || event.pointerType === "pen") {
+    showSlideControls(6000);
+  }
   if (event.target.closest("button,a,input,select,video")) return;
-  if (event.pointerType === "touch") showSlideControls();
   slideSwipe = { id: event.pointerId, x: event.clientX, y: event.clientY };
   slideStage.setPointerCapture(event.pointerId);
   if (event.pointerType === "mouse") event.preventDefault();
@@ -1283,10 +1328,9 @@ slideStage.addEventListener("pointerup", event => {
   if (slideStage.hasPointerCapture(event.pointerId)) slideStage.releasePointerCapture(event.pointerId);
   if (Math.abs(dx) >= 50 && Math.abs(dx) > Math.abs(dy) * 1.4) {
     showSlide(currentSlide + (dx < 0 ? 1 : -1));
-    hideSlideControls();
-  } else if (event.pointerType === "touch" && Math.abs(dx) < 12 && Math.abs(dy) < 12) {
-    showSlideControls();
+    if (event.pointerType === "mouse") hideSlideControls();
   }
+  if (event.pointerType !== "mouse") showSlideControls(6000);
 });
 for (const name of ["pointercancel", "lostpointercapture"]) {
   slideStage.addEventListener(name, event => {
@@ -1341,6 +1385,7 @@ document.addEventListener("pointerdown", event => {
 });
 
 deckDialog.addEventListener("keydown", event => {
+  if (event.key === "Tab") showSlideControls(6000);
   if (event.key === "Escape" && !overview.hidden) {
     event.preventDefault(); closeSlideOverview(); return;
   }
@@ -1363,6 +1408,15 @@ for (const dialog of [videoDialog, deckDialog]) {
   });
 }
 showSlide(0, false);
+
+const sharedMedia = new URLSearchParams(location.search);
+const sharedVideo = [...cases.filter(item => item.type !== "interactive"), ...aiVideoWorks, ...aigcReels]
+  .find(item => item.id === sharedMedia.get("video"));
+if (sharedVideo) {
+  openVideo(sharedVideo, null);
+} else if (sharedMedia.has("ppt")) {
+  openDeck(null, false);
+}
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const precisePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
