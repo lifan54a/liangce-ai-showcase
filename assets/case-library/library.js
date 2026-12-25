@@ -13,7 +13,7 @@
     ["BOM 变更", "bom", "三维建模", "gearbox-case"],
     ["订单审核", "case1", "生产排期", "production-flow"],
     ["备料预测", "case2", "扫码入库", "inbound"],
-    ["品检报告", "inspection", "客诉分析", "complaints"],
+    ["品检报告", "inspection", "客诉分析", "complaints", "客服自动回复", "auto-reply-case"],
     ["管道监测", "safety", "预警视频", "safety-video"]
   ];
   const entries = [];
@@ -40,15 +40,17 @@
     const group = document.createElement("div");
     const title = links[index].cloneNode(true);
     title.className = "topic-title";
-    const [first, id, second, next] = featured[index];
     const pair = document.createElement("div");
-    pair.append(jump(first, id), jump(second, next));
+    const shortcuts = featured[index];
+    for (let i = 0; i < shortcuts.length; i += 2) {
+      pair.append(jump(shortcuts[i], shortcuts[i + 1]));
+    }
     group.append(title, pair);
     topics.append(group);
     const headings = section.querySelectorAll(".case-body h2, .case-body h3, .workflow-row h4, .safety-video h2");
     headings.forEach((heading, number) => {
       if (heading.closest(".workflow") && heading.tagName === "H3" && !heading.closest("#christmas-case")) return;
-      const container = heading.closest(".workflow-row, .stage, .step, #gearbox-case, #christmas-case, .safety-video") || heading;
+      const container = heading.closest(".workflow-row, .stage, .step, #gearbox-case, #christmas-case, .safety-video, .service-case") || heading;
       if (!container.id) container.id = section.id + "-item-" + number;
       let text = container.textContent;
       if (container === heading) {

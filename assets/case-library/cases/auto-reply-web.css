@@ -1,0 +1,117 @@
+.case-back {
+  display:inline-block;
+  margin-bottom:3px;
+  color:#234eaa;
+  font-size:14px;
+  text-decoration:none;
+}
+.case-back:hover {text-decoration:underline}
+.brand-logo {display:block;flex:none;width:auto;height:44px}
+body:not(.is-fs) .scene.on {animation:none}
+.case-back:focus-visible,
+#stage button:focus-visible {outline:2px solid #477bfa;outline-offset:3px}
+
+.is-embedded :is(.case-back,#sndBtn) {display:none}
+.is-embedded:not(.is-fs) #viewport {background:#edf2fc}
+.is-embedded #fsBtn {margin-left:auto}
+:is(html:has(.is-embedded),body.is-embedded) {height:100%;overflow:hidden}
+
+@media (max-width:860px) {
+  html,body {min-height:100%;height:auto;overflow:visible}
+  body:not(.is-fs) #viewport {position:relative;display:block;overflow:visible}
+  body:not(.is-fs) #stageWrap {
+    position:relative;
+    width:100%;
+    height:auto;
+    min-height:100dvh;
+    aspect-ratio:auto;
+  }
+  body:not(.is-fs) #stage {
+    position:relative;
+    padding:16px clamp(12px,4vw,30px) 80px;
+  }
+  body:not(.is-fs) #topbar {
+    width:100%;
+    height:auto;
+    display:grid;
+    gap:14px;
+  }
+  #topbar .spacer {display:none}
+  .case-back {padding-block:8px}
+  .brand h1 {font-size:clamp(17px,5.3vw,25px)}
+  .brand-logo {height:28px}
+  .sceneTabs {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    margin:0;
+    gap:4px;
+  }
+  .sceneTab {
+    justify-content:center;
+    min-height:44px;
+    padding:5px 3px;
+    font-size:clamp(11px,3.3vw,15px);
+    white-space:normal;
+  }
+  .sceneTab i {flex:none}
+  body:not(.is-fs) #stageBody {width:100%;height:auto;aspect-ratio:auto}
+  body:not(.is-fs) .scene {position:relative;grid-template-columns:minmax(0,1fr);gap:12px}
+  body:not(.is-fs) .scene>.col:first-child {display:contents}
+  body:not(.is-fs) .kicker {margin-top:20px}
+  body:not(.is-fs) .sceneTitle {font-size:clamp(23px,7.3vw,36px);margin:0}
+  body:not(.is-fs) .sceneSub {max-width:none;margin:0}
+  body:not(.is-fs) .scene .steps {order:1;margin:0}
+  body:not(.is-fs) .scene .panel {position:relative}
+  body:not(.is-fs) .panelHead {padding:0 12px;gap:6px;min-height:48px;height:auto}
+  body:not(.is-fs) .panelHead h3 {font-size:15px}
+  body:not(.is-fs) .panelHead .right {font-size:11px;white-space:nowrap;gap:5px}
+  body:not(.is-fs) .panelBody {flex-direction:column}
+  body:not(.is-fs) :is(.cardCol,.qLeft,.dyMain,.qRight) {width:100%;min-width:0}
+  body:not(.is-fs) .cardCol {order:-1;border-left:0;border-bottom:1px solid var(--c-line)}
+  body:not(.is-fs) .polishTitle,
+  body:not(.is-fs) .polish {display:none}
+  body:not(.is-fs) .dySide {display:none}
+  body:not(.is-fs) .comments {max-height:360px;overflow-y:auto;padding-inline:10px}
+  body:not(.is-fs) .comments .cmt {padding:12px;min-height:0}
+  body:not(.is-fs) .comments .cmt .ava {width:26px;height:26px}
+  body:not(.is-fs) .comments .cmt .who {padding-right:64px;overflow-wrap:anywhere}
+  body:not(.is-fs) .comments .cmt .badge {top:12px;right:9px;font-size:11px;padding:3px 5px}
+  body:not(.is-fs) .qLeft {padding:14px;border-right:0}
+  body:not(.is-fs) .matchBar {padding:12px}
+  body:not(.is-fs) #chat {padding:12px;max-height:320px;overflow-y:auto}
+  body:not(.is-fs) #controls {
+    position:fixed;
+    z-index:15;
+    bottom:0;
+    left:0;
+    height:calc(60px + env(safe-area-inset-bottom));
+    padding:5px 8px env(safe-area-inset-bottom);
+    gap:1px;
+  }
+  body:not(.is-fs) #controls .btn {width:44px;height:44px;flex:none;justify-content:center;padding:0}
+  body:not(.is-fs) #controls .btn.play {margin:0}
+  body:not(.is-fs) #time {font-size:11px;white-space:nowrap;margin-left:4px}
+  body:not(.is-fs) #controls .fsTxt,
+  body:not(.is-fs) #caption {display:none}
+  body.is-embedded:not(.is-fs) #viewport {position:fixed;overflow:hidden}
+  body.is-embedded:not(.is-fs) #stageWrap {height:100%;min-height:0}
+  body.is-embedded:not(.is-fs) #stage {position:absolute;padding:0}
+  body.is-embedded:not(.is-fs) #topbar {padding:8px;gap:5px}
+  body.is-embedded:not(.is-fs) .brand {gap:8px;min-width:0}
+  body.is-embedded:not(.is-fs) .brand h1 {font-size:clamp(12px,4vw,17px)}
+  body.is-embedded:not(.is-fs) #stageBody {flex:1;min-height:0;margin-bottom:56px;padding:0}
+  body.is-embedded:not(.is-fs) .scene {position:absolute;grid-template-rows:minmax(0,1fr);padding:0 8px}
+  body.is-embedded:not(.is-fs) .scene>.col:first-child {display:none}
+  body.is-embedded:not(.is-fs) .scene .panel {height:100%;border-radius:12px}
+  body.is-embedded:not(.is-fs) .panelBody {overflow-y:auto}
+  body.is-embedded:not(.is-fs) :is(.cardCol,.qLeft,.dyMain,.qRight,.comments,#chat) {flex:none;max-height:none}
+  body.is-embedded:not(.is-fs) .cardCol {padding:8px}
+  body.is-embedded:not(.is-fs) #aiCard {padding:10px;gap:8px}
+  body.is-embedded:not(.is-fs) #aiCard h6 {font-size:14px}
+  body.is-embedded:not(.is-fs) #controls {height:56px}
+}
+
+@media (max-width:320px) {
+  body.is-embedded:not(.is-fs) #controls {padding-inline:4px;gap:0}
+  body.is-embedded:not(.is-fs) #time {display:none}
+}

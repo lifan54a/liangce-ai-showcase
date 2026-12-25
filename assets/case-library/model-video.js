@@ -191,7 +191,7 @@
   function open(button) {
     if (dialog.open) return;
     opener = button;
-    isPoster = button.id === "making-video";
+    isPoster = button?.id === "making-video";
     const url = new URL(location.href);
     url.searchParams.delete("video");
     url.hash = isPoster ? "christmas-case" : "gearbox-case";
@@ -261,8 +261,6 @@
     objectUrl = null;
     opener?.focus({preventScroll:true});
   });
-  const modelButton = document.getElementById("model-demo");
-  modelButton.addEventListener("click", () => open(modelButton));
   const button = document.getElementById("christmas-layers")?.shadowRoot?.getElementById("making-video");
   if (button) {
     button.disabled = false;
@@ -271,7 +269,7 @@
     button.addEventListener("click", () => open(button));
   }
   const sharedVideo = new URLSearchParams(location.search).get("video");
-  if (sharedVideo === "design-model-file") open(modelButton);
+  if (sharedVideo === "design-model-file") open();
   if (sharedVideo === "design-poster-psd" && button) open(button);
 
   const safetyPlayer = document.querySelector("#safety-video video");
