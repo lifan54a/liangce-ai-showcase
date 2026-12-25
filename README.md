@@ -105,7 +105,7 @@ flowchart LR
 
 获得推送授权后，在同一次发布中上传并发布新版 PPT 的 GitHub Release，把首页 `data-ppt-release` 切到该标签，再推送 `main`。自动部署会在更新首页前完成 COS 同步。另有手动同步流程，可用于提前准备和验证附件。
 
-PPTX 原件与在线翻阅所需的高清页面、视频和 GIF 作为 Release 附件上传。PDF 可以用于本地导出页面，无需作为发布附件保留。GitHub 普通 Git 提交的单文件上限为 100 MiB，Release 单附件须小于 2 GiB。参见 [GitHub 大文件限制](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github) 和 [Release 附件限制](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)。
+PPTX 原件与新增或变更的在线翻阅素材作为 Release 附件上传。PDF 可以用于本地导出页面，无需作为发布附件保留。GitHub 普通 Git 提交的单文件上限为 100 MiB，Release 单附件须小于 2 GiB。参见 [GitHub 大文件限制](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github) 和 [Release 附件限制](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)。
 
 ### 1. 整理发布素材
 
@@ -130,13 +130,21 @@ $version = Read-Host "输入本次版本号，小写 v 加数字，可带修订�
 $tag = "company-ppt-$version"
 $manifest = "../ppt-manifest.json"
 
-python .github/scripts/ppt_release.py prepare $tag . $manifest
+$previousTag = Read-Host "输入已同步到 COS 的上一版 Release 标签，首次发布可留空"
+$reuse = @()
+if ($previousTag) {
+  $previousManifestDir = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString()))
+  gh release download $previousTag --repo $repo --pattern ppt-manifest.json --dir $previousManifestDir.FullName
+  if ($LASTEXITCODE -ne 0) { throw "下载上一版清单失败" }
+  $reuse = @("--reuse-manifest", (Join-Path $previousManifestDir.FullName "ppt-manifest.json"))
+}
+python .github/scripts/ppt_release.py prepare $tag . $manifest @reuse
 if ($LASTEXITCODE -ne 0) { throw "生成 PPT 附件清单失败" }
 
 gh release create $tag --repo $repo --target main --draft --title "公司介绍 $version" --notes "公司介绍原件与在线翻阅附件"
 if ($LASTEXITCODE -ne 0) { throw "创建 Release 草稿失败" }
 
-$files = (Get-Content -Raw -Encoding utf8 $manifest | ConvertFrom-Json).files
+$files = (Get-Content -Raw -Encoding utf8 $manifest | ConvertFrom-Json).files | Where-Object { -not $_.reuse_from }
 foreach ($file in $files) {
   gh release upload $tag $file.path --repo $repo
   if ($LASTEXITCODE -ne 0) { throw "附件上传失败，核对草稿后继续上传缺少的文件" }
@@ -166,6 +174,19 @@ if ($LASTEXITCODE -ne 0) { throw "发布 Release 失败" }
 - 如果 Release 缺失、仍为草稿，或资源校验失败，部署任务会停止，并保留现有正式首页。遇到同一版本目录已有不同文件，应为改动创建新修订标签。
 - 正式站验收包括首末页、全屏、左右键和滑动、GIF、视频声音、拖动进度和 PPTX 下载。若仍看到旧版，先看 Actions 日志，再核对正式站响应和 CDN 缓存。
 - 回退时将站点引用切回上一个已验证的版本目录，经确认后重新部署。保留旧版文件供回退，无需覆盖或删除。
+
+### 增量换版与视频复用
+
+以下是后续换版的项目约定，适用于所有协作者。跨 PPT 版本和案例库资源复用均由部署流程校验。
+
+1. **保留原件。** 每次换版提供用户交付的完整 PPTX 和原件下载入口，记录版本、文件大小和 SHA-256。PPTX 内的原始视频和 GIF 随原件保留。
+2. **复用字节相同的素材。** 对新版页面图、视频、封面和 GIF 计算 SHA-256，并与上一版的已发布清单对照。匹配时，发布清单记录已有 COS 对象的位置。Actions 在切换前校验该对象的文件大小和 SHA-256。只上传新版 PPTX 与新增或改变的素材。案例库资源也可按此原则对照，接入前先验证共同的播放方式。
+3. **复用已入库的同一段演示。** 编码、封装或切片不同会导致 SHA-256 不同。此时先把候选列出来，核对画面、声音、时长、剪辑范围及网页播放效果。经确认后，PPT 在线翻阅和视频案例库共用 HLS 播放清单和分片。文件名、主题或画面相似仅用于筛选候选。
+4. **新增视频在网页端默认保留一份。** 原视频能在目标浏览器正常播放时直接使用，需要转码时发布一份兼容版并记录转换。涉及 PPT 中独有的片段、音轨或播放方式时，按原件保真要求处理。
+5. **一次推送上线。** 推送前列出本次需要上传的文件、总大小和已复用的素材。获得推送授权后，在同一次发布中完成必要的 Release 发布和 `main` 推送。Actions 校验新增资源和复用引用，先完成 COS 同步，再自动切换正式站。校验失败时保留当前首页。
+6. **验收与回退。** 上线后检查首末页、全屏、GIF、视频声音和进度跳转，以及原件下载。保留上一版本及现网仍引用的资源，供回退和后续复用。
+
+确认某页可共用案例库视频后，在 `slide-motion-data.js` 的该页 `video` 配置中保留位置和封面，加入 `caseFile` 和 `caseSha256`。两者分别使用 `video-parts.js` 里的案例视频键和对应的 `sha256`。该页使用共用资源时省去 `file` 和 `fallback`，发布附件也省去这两类视频文件。播放器会优先加载案例库的 HLS，必要时用已有分片兼容播放。Actions 会核对固定的视频版本、播放清单和所有分片。修改已被 PPT 引用的案例视频前，先保留原有资源入口或更新并复核 PPT 引用。
 
 ## PPT 保真与换版
 

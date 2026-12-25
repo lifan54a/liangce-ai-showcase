@@ -42,10 +42,15 @@ const aiVideoWorks = [{"id":"ai-video-hunjan","sourceId":"hunjan","title":"混�
 const slideTitles = ["让AI融入企业","创始人背景","依然品牌运营集团","从 IT 部到 AI 部","WAIC 2026 成果展示","依然 × 良策官方授权","走进腾讯与行业社区","行业分享与客户现场","本体论与目的论","重复工作交给 AI","企业AI分阶段落地","AI 企业经营决策驾驶舱","社群消息自动回复","店铺日销数据采集","月度费用分析","采购付款申请审批","合同审查与修改","公司政策风险推送","AI 招聘助手","AI 生成分层 PSD 文件","AI 生成 Blender 模型","更多案例实录","多元行业场景","核心团队与交付","合作方式","合作邀请与联系方式"];
 const deckVersion = document.body.dataset.pptRelease?.replace(/^company-ppt-/, "") || "v14";
 const deckAssetRoot = document.body.dataset.pptAssetRoot || "";
+const deckAssetAliases = JSON.parse(document.body.dataset.pptAssetAliases || "{}");
+
+function deckAssetUrl(path) {
+  return Object.prototype.hasOwnProperty.call(deckAssetAliases, path) ? deckAssetAliases[path] : deckAssetRoot + path;
+}
 
 function slideAssetPath(page) {
   const number = String(page).padStart(2, "0");
-  return `${deckAssetRoot}assets/slides-${deckVersion}/slide-${number}.png`;
+  return deckAssetUrl(`assets/slides-${deckVersion}/slide-${number}.png`);
 }
 const grid = document.querySelector("#case-grid");
 const creativeGrid = document.querySelector("#creative-entry-grid");
@@ -109,6 +114,8 @@ function hideVideoLoad(video) {
   const state = videoLoadStates.get(video.id);
   state.root.hidden = true;
   state.root.setAttribute("aria-busy", "false");
+  const slidePlay = video.closest(".slide-motion-video")?.querySelector(".slide-motion-play");
+  if (slidePlay && video.paused && video.readyState >= 2) slidePlay.hidden = false;
 }
 
 function cancelVideoLoad(video) {
@@ -127,6 +134,7 @@ function cancelVideoLoad(video) {
 }
 
 function setVideoDownload(video, url) {
+  if (video.closest(".slide-motion-video")) return;
   const download = document.querySelector(video === player ? "#video-download" : "#deck-video-download");
   const canPrepare = Boolean(window.STREAM_FILES?.[video.dataset.source] && window.VIDEO_FILES?.[video.dataset.source]);
   download.hidden = !url && !canPrepare;
@@ -360,13 +368,15 @@ async function loadPlayableVideo(video, path, refresh = false, compatibility = f
   setVideoDownload(video);
   video.load();
   video.focus({ preventScroll: true });
-  document.querySelector(video === player ? "#video-error" : "#deck-video-feedback").hidden = true;
+  if (!video.closest(".slide-motion-video")) {
+    document.querySelector(video === player ? "#video-error" : "#deck-video-feedback").hidden = true;
+  }
   if (location.protocol === "file:") {
     video.dataset.playback = "file";
     startPreparedVideo(video, path);
     return;
   }
-  if (path === "assets/videos/design-poster-psd.mp4") {
+  if (path === "assets/videos/design-poster-psd.mp4" && !video.closest(".slide-motion-video")) {
     video.dataset.playback = "file";
     startPreparedVideo(video, path);
     return;
@@ -704,6 +714,9 @@ const reducedSlideMotion = window.matchMedia("(prefers-reduced-motion: reduce)")
 
 function clearSlideMotion() {
   for (const video of slideMotionLayer.querySelectorAll("video")) {
+    cancelVideoLoad(video);
+    if (activeVideo === video) activeVideo = null;
+    videoLoadStates.delete(video.id);
     video.pause();
     video.removeAttribute("src");
     video.load();
@@ -719,7 +732,7 @@ function renderSlideMotion(page, image, fullPath) {
   const motion = window.SLIDE_MOTION?.[page];
   if (!motion || !deckDialog.open) return;
   const asset = file => file.startsWith(`assets/slides-${deckVersion}/`)
-    ? deckAssetRoot + file
+    ? deckAssetUrl(file)
     : file.startsWith("assets/") ? file : `assets/slide-motion/${file}`;
   const place = (element, box) => {
     Object.assign(element.style, {
@@ -782,6 +795,10 @@ function renderSlideMotion(page, image, fullPath) {
     const frame = document.createElement("div");
     frame.className = "slide-motion-video";
     const video = document.createElement("video");
+    const caseFile = motion.video.caseFile;
+    const caseVerified = !caseFile || Boolean(motion.video.caseSha256 &&
+      window.VIDEO_FILES?.[caseFile]?.sha256 === motion.video.caseSha256);
+    if (caseFile) video.id = "slide-case-player";
     video.controls = true;
     video.playsInline = true;
     video.preload = "none";
@@ -795,6 +812,27 @@ function renderSlideMotion(page, image, fullPath) {
     const message = document.createElement("span");
     message.className = "slide-motion-error";
     message.hidden = true;
+    if (!caseVerified) {
+      message.textContent = "共享视频版本已变化，请下载原始 PPT 查看。";
+      message.hidden = false;
+      play.hidden = true;
+    }
+    const loader = document.createElement("div");
+    loader.className = "video-load-state";
+    loader.hidden = true;
+    const status = document.createElement("p");
+    status.setAttribute("role", "status");
+    const progress = document.createElement("progress");
+    progress.max = 100;
+    progress.setAttribute("aria-label", "视频加载进度");
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.textContent = "重试";
+    if (caseFile) {
+      retry.addEventListener("click", () => loadPlayableVideo(video, caseFile, true));
+      loader.append(status, progress, retry);
+      videoLoadStates.set(video.id, { root: loader, message: status, progress, retry });
+    }
     const sound = document.createElement("button");
     sound.type = "button";
     sound.className = "slide-motion-sound";
@@ -817,6 +855,10 @@ function renderSlideMotion(page, image, fullPath) {
     };
     let usingFallback = false;
     video.addEventListener("error", () => {
+      if (caseFile) {
+        if (video.dataset.playback !== "hls" && videoIsOpen(video)) showVideoFailure(video);
+        return;
+      }
       if (motion.video.fallback && !usingFallback) {
         usingFallback = true;
         video.src = asset(motion.video.fallback);
@@ -830,10 +872,18 @@ function renderSlideMotion(page, image, fullPath) {
     video.addEventListener("play", () => { play.hidden = true; message.hidden = true; sound.hidden = !video.muted; });
     video.addEventListener("volumechange", () => { sound.hidden = !video.muted || video.paused; });
     video.addEventListener("pause", () => { sound.hidden = true; if (!video.error) play.hidden = false; });
-    play.addEventListener("click", startVideo);
+    play.addEventListener("click", () => {
+      if (caseFile && (!video.dataset.source || video.error)) {
+        play.hidden = true;
+        loadPlayableVideo(video, caseFile);
+      } else {
+        startVideo();
+      }
+    });
     frame.append(video, play, sound, message);
+    if (caseFile) frame.append(loader);
     place(frame, motion.video);
-    video.src = asset(motion.video.file);
+    if (!caseFile) video.src = asset(motion.video.file);
 
   }
 }

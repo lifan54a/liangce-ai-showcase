@@ -50,6 +50,35 @@ def checksum(path):
         return file_digest(stream, "sha256").hexdigest()
 
 
+def reuse_key(entry, version):
+    source = entry.get("reuse_from")
+    if source is None:
+        return None
+    if not isinstance(source, str):
+        raise ValueError("Invalid reused PPT asset key")
+    prefix, _, path = source.partition("/assets/")
+    match = re.fullmatch(r"company-ppt/(v[0-9]+(?:-[a-z0-9]+)*)", prefix)
+    if (not match or match[1] == version or not valid_path("assets/" + path, match[1])
+            or path.startswith("documents/") or entry["path"] == document_path(version)
+            or PurePosixPath(path).suffix != PurePosixPath(entry["path"]).suffix):
+        raise ValueError(f"Invalid reused PPT asset: {entry['path']}")
+    return source
+
+
+def verify_reused_assets(client, bucket, entries, version):
+    verified = {}
+    for entry in entries:
+        if not (key := reuse_key(entry, version)):
+            continue
+        if key not in verified:
+            verified[key] = {name.lower(): value for name, value in
+                             client.head_object(Bucket=bucket, Key=key).items()}
+        metadata = verified[key]
+        if (int(metadata.get("content-length", -1)) != entry["bytes"]
+                or metadata.get("x-cos-meta-sha256") != entry["sha256"]):
+            raise ValueError(f"Existing COS asset does not match the publishing manifest: {key}")
+
+
 def validated_entries(data, version):
     if data["version"] != version:
         raise ValueError("Manifest version does not match release tag")
@@ -67,6 +96,7 @@ def validated_entries(data, version):
             raise ValueError(f"Invalid Release asset size: {name}")
         if not re.fullmatch(r"[0-9a-f]{64}", entry["sha256"]):
             raise ValueError(f"Invalid SHA-256: {name}")
+        reuse_key(entry, version)
         seen.add(name)
         paths.add(path)
     if document_path(version) not in paths or f"assets/slides-{version}/slide-01.png" not in paths:
@@ -74,7 +104,22 @@ def validated_entries(data, version):
     return entries
 
 
-def prepare(version, root, output):
+def asset_identity(entry):
+    return entry["sha256"], entry["bytes"], PurePosixPath(entry["path"]).suffix
+
+
+def prepare(version, root, output, reuse_manifests=()):
+    reusable = {}
+    for source in reuse_manifests:
+        published = json.loads(source.read_text(encoding="utf-8"))
+        prior = version_for("company-ppt-" + published["version"])
+        if prior == version:
+            raise ValueError("Select an already published version as the reuse source")
+        for entry in validated_entries(published, prior):
+            if entry["path"] != document_path(prior):
+                key = reuse_key(entry, prior) or f"company-ppt/{prior}/{entry['path']}"
+                if not key.startswith(f"company-ppt/{version}/"):
+                    reusable.setdefault(asset_identity(entry), key)
     paths = [document_path(version)]
     slides = root / "assets" / f"slides-{version}"
     paths += [
@@ -86,14 +131,21 @@ def prepare(version, root, output):
         path = root / name
         if path.is_symlink() or not path.is_file() or not 0 < path.stat().st_size < 2**31:
             raise ValueError(f"Invalid or oversized Release file: {name}")
-        entries.append({
+        entry = {
             "name": path.name, "path": name, "bytes": path.stat().st_size,
             "sha256": checksum(path),
-        })
+        }
+        if name != document_path(version) and (key := reusable.get(asset_identity(entry))):
+            entry["reuse_from"] = key
+        entries.append(entry)
     data = {"version": version, "files": entries}
     validated_entries(data, version)
     output.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"{len(entries)} assets, {sum(entry['bytes'] for entry in entries):,} bytes")
+    uploads = [entry for entry in entries if "reuse_from" not in entry]
+    for entry in uploads:
+        print(f"Upload {entry['path']} ({entry['bytes']:,} bytes)")
+    print(f"{len(uploads)} assets to upload, {sum(entry['bytes'] for entry in uploads):,} bytes")
+    print(f"{len(entries) - len(uploads)} existing assets to reuse")
 
 
 def sync(version, directory, remove_v13_pdf=False):
@@ -105,6 +157,8 @@ def sync(version, directory, remove_v13_pdf=False):
     if remove_v13_pdf and (version != "v13" or manifest_digest != V13_PPTX_ONLY_MANIFEST_SHA256):
         raise ValueError("The V13 PDF cleanup requires the verified PPTX-only V13 manifest")
     for entry in entries:
+        if reuse_key(entry, version):
+            continue
         path = directory / entry["name"]
         if not path.exists():
             restore_parts(path, entry)
@@ -119,6 +173,7 @@ def sync(version, directory, remove_v13_pdf=False):
         SecretKey=os.environ["COS_SECRET_KEY"], Scheme="https",
     ))
     prefix = f"company-ppt/{version}/"
+    verify_reused_assets(client, bucket, entries, version)
 
     def remote_object(key):
         page = client.list_objects(Bucket=bucket, Prefix=key, MaxKeys=1)
@@ -153,7 +208,8 @@ def sync(version, directory, remove_v13_pdf=False):
         print(key, flush=True)
 
     for entry in entries:
-        upload(directory / entry["name"], prefix + entry["path"], entry["bytes"], entry["sha256"])
+        if not reuse_key(entry, version):
+            upload(directory / entry["name"], prefix + entry["path"], entry["bytes"], entry["sha256"])
     upload(manifest, prefix + MANIFEST, manifest.stat().st_size, manifest_digest,
            replace_etag=V13_OLD_MANIFEST_MD5 if remove_v13_pdf else None)
     if remove_v13_pdf:
@@ -206,6 +262,8 @@ def main():
     local.add_argument("tag")
     local.add_argument("root", type=Path)
     local.add_argument("manifest", type=Path)
+    local.add_argument("--reuse-manifest", type=Path, action="append", default=[],
+                       help="Manifest from an already synchronized company PPT Release")
     remote = commands.add_parser("sync")
     remote.add_argument("tag")
     remote.add_argument("directory", type=Path)
@@ -214,7 +272,7 @@ def main():
     try:
         version = version_for(args.tag)
         if args.command == "prepare":
-            prepare(version, args.root, args.manifest)
+            prepare(version, args.root, args.manifest, args.reuse_manifest)
         else:
             sync(version, args.directory, args.remove_v13_pdf)
     except (ValueError, OSError, KeyError) as exc:
