@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import re
+from urllib.request import Request, urlopen
 
 
 MANIFEST = "ppt-manifest.json"
@@ -66,13 +67,25 @@ def reuse_key(entry, version):
 
 
 def verify_reused_assets(client, bucket, entries, version):
+    from qcloud_cos.cos_exception import CosServiceError
+
+    site_url = os.environ.get("SHOWCASE_SITE_URL")
     verified = {}
     for entry in entries:
         if not (key := reuse_key(entry, version)):
             continue
         if key not in verified:
-            verified[key] = {name.lower(): value for name, value in
-                             client.head_object(Bucket=bucket, Key=key).items()}
+            try:
+                headers = client.head_object(Bucket=bucket, Key=key)
+            except CosServiceError as exc:
+                if exc.get_status_code() != 403 or not site_url:
+                    raise
+                # The deployment identity may lack HeadObject on published assets.
+                request = Request(f"{site_url.rstrip('/')}/{key}", method="HEAD",
+                                  headers={"Cache-Control": "no-cache"})
+                with urlopen(request, timeout=15) as response:
+                    headers = response.headers
+            verified[key] = {name.lower(): value for name, value in headers.items()}
         metadata = verified[key]
         if (int(metadata.get("content-length", -1)) != entry["bytes"]
                 or metadata.get("x-cos-meta-sha256") != entry["sha256"]):

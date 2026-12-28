@@ -41,6 +41,7 @@ jobs:
           gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern '*' --dir "$RUNNER_TEMP/ppt-release"
       - name: 校验附件并上传 COS
         env:
+          SHOWCASE_SITE_URL: https://showcase.liangce.ai
           RELEASE_TAG: ${{ inputs.release_tag }}
           REMOVE_V13_PDF: ${{ inputs.remove_v13_pdf }}
           COS_BUCKET: ${{ vars.COS_BUCKET }}

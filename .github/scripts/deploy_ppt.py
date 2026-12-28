@@ -151,4 +151,5 @@ if __name__ == "__main__":
         raise SystemExit(str(exc)) from None
     except Exception as exc:
         code = getattr(exc, "get_error_code", lambda: type(exc).__name__)()
-        raise SystemExit(f"PPT deployment check failed: {code}") from None
+        status = getattr(exc, "get_status_code", lambda: "n/a")()
+        raise SystemExit(f"PPT deployment check failed: {code} (HTTP {status})") from None
