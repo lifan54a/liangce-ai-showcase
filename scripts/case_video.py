@@ -22,6 +22,7 @@ REGISTRIES = {
 CASE_ARRAY = re.compile(r"^const cases = \[\n(.*?)^\];", re.MULTILINE | re.DOTALL)
 CASE_ID = re.compile(r'^\s*\{\s*"?id"?\s*:\s*"([^"]+)"')
 PATH_PROPERTY = re.compile(r'\b"?videoPath"?\s*:\s*"([^"]+)"')
+POSTER_PROPERTY = re.compile(r'\b"?poster"?\s*:\s*"([^"]+)"')
 HASH_PATTERN = r"[0-9a-f]{64}"
 
 
@@ -71,6 +72,11 @@ def catalog_paths(source):
 
 def video_path(identifier):
     return f"assets/videos/{identifier}.mp4"
+
+
+def case_poster(identifier, row):
+    match = POSTER_PROPERTY.search(row)
+    return match[1] if match else f"assets/posters/{identifier}.jpg"
 
 
 def digest(path):
@@ -167,12 +173,14 @@ def prepare(args):
         work = Path(work)
         segments = work / "hls"
         segments.mkdir()
+        encode = ("-c", "copy") if args.copy_streams else (
+            "-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2", "-pix_fmt", "yuv420p",
+            "-c:v", "libx264", "-preset", "medium", "-crf", "20",
+            "-force_key_frames", "expr:gte(t,n_forced*4)", "-sc_threshold", "0",
+            "-c:a", "aac", "-b:a", "160k", "-ac", "2",
+        )
         ffmpeg("-i", str(source_path), "-map", "0:v:0", "-map", "0:a:0?",
-               "-map_metadata", "-1", "-map_chapters", "-1",
-               "-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2", "-pix_fmt", "yuv420p",
-               "-c:v", "libx264", "-preset", "medium", "-crf", "20",
-               "-force_key_frames", "expr:gte(t,n_forced*4)", "-sc_threshold", "0",
-               "-c:a", "aac", "-b:a", "160k", "-ac", "2",
+               "-map_metadata", "-1", "-map_chapters", "-1", *encode,
                "-f", "hls", "-hls_time", "4", "-hls_playlist_type", "vod",
                "-hls_flags", "independent_segments", "-hls_segment_type", "fmp4",
                "-hls_fmp4_init_filename", "init.mp4", "-hls_segment_filename",
@@ -181,11 +189,15 @@ def prepare(args):
         output = work / "assembled.mp4"
         total, joined_hash = assemble([segments / name for name in part_names], output)
         duration = round(verify_playback(output, playlist_duration), 3)
-        poster = work / "poster.jpg"
-        ffmpeg("-i", str(poster_input), "-map", "0:v:0", "-frames:v", "1",
-               "-vf", "scale='min(1280,iw)':-2", "-q:v", "3", "-update", "1", str(poster))
+        poster = None
+        if previous_case and not args.poster:
+            poster_path = case_poster(args.id, previous_case)
+        else:
+            poster = work / "poster.jpg"
+            ffmpeg("-i", str(poster_input), "-map", "0:v:0", "-frames:v", "1",
+                   "-vf", "scale='min(1280,iw)':-2", "-q:v", "3", "-update", "1", str(poster))
+            poster_path = f"assets/posters/{args.id}-{digest(poster)[:12]}.jpg"
         prefix = f"assets/hls/{args.id}-{joined_hash[:12]}"
-        poster_path = f"assets/posters/{args.id}-{digest(poster)[:12]}.jpg"
         playlist = resource(segments / "index.m3u8", f"{prefix}/index.m3u8")
         parts = [resource(segments / name, f"{prefix}/{name}") for name in part_names]
         assets = [playlist, *parts]
@@ -203,11 +215,16 @@ def prepare(args):
         for key in set(previous_stream.get("resources", ())) - active_resources:
             data["STREAM_RESOURCES"].pop(key, None)
         data["STREAM_RESOURCES"].update({asset["path"]: asset for asset in assets})
-        rows[args.id] = json.dumps({
+        card = json.dumps({
             "id": args.id, "category": args.category, "title": args.title.strip(),
             "description": args.description.strip(), "poster": poster_path, "videoPath": path,
         }, ensure_ascii=False)
-        updated_app = app[:match.start(1)] + ",\n".join(f"  {row}" for row in rows.values()) + "\n" + app[match.end(1):]
+        body = match[1]
+        if previous_case:
+            body = body.replace(previous_case, card, 1)
+        else:
+            body = body.rstrip().removesuffix(",") + f",\n  {card}\n"
+        updated_app = app[:match.start(1)] + body + app[match.end(1):]
         display_titles = re.compile(r"^const caseDisplayTitles = \{.*?^\};", re.MULTILINE | re.DOTALL)
         title_entry = re.compile(rf'("{re.escape(args.id)}"\s*:\s*)"(?:[^"\\]|\\.)*"')
         updated_app = display_titles.sub(
@@ -224,19 +241,21 @@ def prepare(args):
                 raise ValueError(f"Refusing to overwrite a different published file: {target}")
             if not target.exists():
                 shutil.copyfile(segments / target.name, target)
-        cover = ROOT / poster_path
-        cover.parent.mkdir(parents=True, exist_ok=True)
-        if not cover.exists():
-            shutil.copyfile(poster, cover)
-        elif digest(cover) != digest(poster):
-            raise ValueError(f"Refusing to overwrite a different published cover: {cover}")
+        if poster:
+            cover = ROOT / poster_path
+            cover.parent.mkdir(parents=True, exist_ok=True)
+            if not cover.exists():
+                shutil.copyfile(poster, cover)
+            elif digest(cover) != digest(poster):
+                raise ValueError(f"Refusing to overwrite a different published cover: {cover}")
         write_text(ROOT / "app.js", updated_app)
         for name, file in REGISTRIES.items():
             registry_sources[file] = replace_registry(registry_sources[file], name, data[name])
         for file, content in registry_sources.items():
             write_text(ROOT / file, content)
     print(f"Prepared {args.id}: {duration:g} seconds, {total:,} shared video bytes")
-    print(f"Review app.js, the media indexes, {prefix}/ and {poster_path} before creating a PR.")
+    assets_to_review = f"{prefix}/ and {poster_path}" if poster else f"{prefix}/"
+    print(f"Review app.js, the media indexes and {assets_to_review} before creating a PR.")
 
 
 def write_text(path, content):
@@ -334,10 +353,14 @@ def check(base):
             continue
         card = json.loads(row)
         poster = card["poster"]
+        old_row = old_rows.get(identifier)
+        retained = old_row is not None and poster == case_poster(identifier, old_row)
+        poster_file = ROOT / poster.split("?", 1)[0]
+        new_cover = re.fullmatch(rf"assets/posters/{re.escape(identifier)}-[0-9a-f]{{12}}\.jpg", poster)
         if (card["videoPath"] != video_path(identifier) or card["category"] not in CATEGORIES
                 or not card["title"].strip() or not card["description"].strip()
-                or not re.fullmatch(rf"assets/posters/{re.escape(identifier)}-[0-9a-f]{{12}}\.jpg", poster)
-                or not poster.endswith("-" + digest(ROOT / poster)[:12] + ".jpg")):
+                or not poster_file.is_file() or poster_file.is_symlink()
+                or (not retained and (not new_cover or not poster.endswith("-" + digest(poster_file)[:12] + ".jpg")))):
             raise ValueError(f"Invalid video card or cover: {identifier}")
     for path in sorted(required):
         check_stream(path, after)
@@ -355,6 +378,8 @@ def main():
     create.add_argument("--category", choices=CATEGORIES, required=True)
     create.add_argument("--poster", type=Path, help="Optional cover image. Defaults to the first frame.")
     create.add_argument("--replace", action="store_true", help="Replace the existing case with this ID.")
+    create.add_argument("--copy-streams", action="store_true",
+                        help="Repackage compatible H.264/AAC without re-encoding. Uses existing keyframes.")
     verify = commands.add_parser("check", help="Validate video additions and changes compared to a Git base")
     verify.add_argument("--base", required=True)
     args = parser.parse_args()

@@ -197,7 +197,7 @@ python scripts/case_video.py prepare --input "D:\资料\招聘演示.mp4" --id r
 python scripts/case_video.py check --base origin/main
 ```
 
-类别可以使用 `design`、`private`、`ecommerce`、`legal`、`finance`、`operations` 或 `hr`。替换已有视频时沿用它的 ID 并加上 `--replace`。可用 `--poster` 指定封面，默认用视频首帧。
+类别可以使用 `design`、`private`、`ecommerce`、`legal`、`finance`、`operations` 或 `hr`。替换已有视频时沿用它的 ID 并加上 `--replace`，默认保留原封面。新案例默认用视频首帧，可用 `--poster` 指定封面。迁移编码已兼容的旧素材时，可以加 `--copy-streams` 保留画面和声音编码，分片沿用已有关键帧。
 
 命令会生成 H.264 视频和 AAC 音频（有音轨时）的 fMP4 分片、HLS 清单、封面和网页登记信息。HLS 和 MP4 备用播放共用这些分片。原视频留在本地，生成的路径包含内容校验值，旧分片可以继续用于现网和回退版本。
 
