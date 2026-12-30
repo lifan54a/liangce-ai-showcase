@@ -22,7 +22,16 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          fetch-depth: 2
           persist-credentials: false
+      - name: Validate videos before deployment
+        env:
+          EVENT_BEFORE: ${{ github.event.before }}
+        run: |
+          command -v ffmpeg && command -v ffprobe || { sudo apt-get update && sudo apt-get install -y ffmpeg; }
+          base="${EVENT_BEFORE:-HEAD^}"
+          git cat-file -e "$base^{commit}" || git fetch --no-tags --depth=1 origin "$base"
+          python3 scripts/case_video.py check --base "$base"
       - name: Install Tencent COS SDK
         run: python3 -m pip install cos-python-sdk-v5==1.9.47
       - name: 同步公司介绍并增量发布网站

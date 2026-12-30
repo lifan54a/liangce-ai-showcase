@@ -378,7 +378,7 @@ async function loadPlayableVideo(video, path, refresh = false, compatibility = f
     startPreparedVideo(video, path);
     return;
   }
-  if (path === "assets/videos/design-poster-psd.mp4" && !video.closest(".slide-motion-video")) {
+  if (path === "assets/videos/design-poster-psd.mp4" && !window.STREAM_FILES?.[path] && !video.closest(".slide-motion-video")) {
     video.dataset.playback = "file";
     startPreparedVideo(video, path);
     return;
@@ -1103,6 +1103,14 @@ while (randomPreviewCards.length < casePreviewLimit && remainingCaseCards.length
 const allCaseCards = [...randomPreviewCards, ...remainingCaseCards];
 let displayedCaseCards = originalCaseCards;
 const businessCases = cases.filter(item => item.type !== "interactive");
+document.querySelectorAll("[data-filter]").forEach(filter => {
+  const count = filter.querySelector("span");
+  if (count) {
+    const category = filter.dataset.filter;
+    count.textContent = category === "all" ? businessCases.length :
+      businessCases.filter(item => item.category === category).length;
+  }
+});
 const normalizeCaseText = value => value.normalize("NFKC").toLowerCase();
 const caseSearchText = new Map(businessCases.map(item => [item.id, normalizeCaseText([
   item.title, caseDisplayTitles[item.id] || "", item.description, categoryLabels[item.category]

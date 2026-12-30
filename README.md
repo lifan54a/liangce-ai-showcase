@@ -188,6 +188,21 @@ if ($LASTEXITCODE -ne 0) { throw "发布 Release 失败" }
 
 确认某页可共用案例库视频后，在 `slide-motion-data.js` 的该页 `video` 配置中保留位置和封面，加入 `caseFile` 和 `caseSha256`。两者分别使用 `video-parts.js` 里的案例视频键和对应的 `sha256`。该页使用共用资源时省去 `file` 和 `fallback`，发布附件也省去这两类视频文件。播放器会优先加载案例库的 HLS，必要时用已有分片兼容播放。Actions 会核对固定的视频版本、播放清单和所有分片。修改已被 PPT 引用的案例视频前，先保留原有资源入口或更新并复核 PPT 引用。
 
+## 发布业务演示视频
+
+准备 Python 3.11 或以上版本，以及可从命令行调用的 FFmpeg 和 FFprobe。从仓库根目录在新的工作分支运行：
+
+```powershell
+python scripts/case_video.py prepare --input "D:\资料\招聘演示.mp4" --id recruitment-demo --title "招聘演示" --description "演示岗位配置与候选人筛选" --category hr
+python scripts/case_video.py check --base origin/main
+```
+
+类别可以使用 `design`、`private`、`ecommerce`、`legal`、`finance`、`operations` 或 `hr`。替换已有视频时沿用它的 ID 并加上 `--replace`。可用 `--poster` 指定封面，默认用视频首帧。
+
+命令会生成 H.264 视频和 AAC 音频（有音轨时）的 fMP4 分片、HLS 清单、封面和网页登记信息。HLS 和 MP4 备用播放共用这些分片。原视频留在本地，生成的路径包含内容校验值，旧分片可以继续用于现网和回退版本。
+
+提交脚本列出的素材、`app.js` 及有变化的媒体索引，发起指向 `main` 的 PR。检查 **Validate video publication** 会验证清单、文件大小、SHA-256，以及按网页顺序组装出的 MP4 能否完整解码。检查通过后合并，由现有部署流程同步 COS。仓库管理员应在 `main` 的保护规则中要求 PR 和这项检查通过。已有视频的兼容性由现有配置维持，随替换逐条迁移。
+
 ## PPT 保真与换版
 
 每次更换公司介绍都以原始 PPTX 为准，保留原文件、字体、图片、动画、GIF 和视频。详细要求见 [PPT 展示与换版规范](AGENTS.md)。
