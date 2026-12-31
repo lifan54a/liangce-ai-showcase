@@ -1,5 +1,22 @@
 "use strict";
 
+const headerNav = document.querySelector(".site-header nav");
+const headerSections = [...headerNav.querySelectorAll("a[href^='#']")].map(link => ({
+  link, section: document.getElementById(link.hash.slice(1))
+}));
+function selectHeaderSection() {
+  const top = headerNav.closest("header").getBoundingClientRect().bottom + 30;
+  for (const {link,section} of headerSections) {
+    const rect = section?.getBoundingClientRect();
+    const selected = rect && rect.top <= top && rect.bottom > top;
+    if (selected && !link.hasAttribute("aria-current")) link.setAttribute("aria-current","location");
+    else if (!selected) link.removeAttribute("aria-current");
+  }
+}
+window.addEventListener("scroll", selectHeaderSection, {passive:true});
+window.addEventListener("resize", selectHeaderSection);
+selectHeaderSection();
+
 const cases = [
   { id: "design-poster-psd", category: "design", title: "生成海报并导出 PSD 文件", description: "以圣诞促销海报为例，展示从需求生成画面、导出分层 PSD，到在 Photoshop 中独立调整图层和修改文字的过程。", poster: "assets/posters/design-poster-psd.jpg", videoPath: "assets/videos/design-poster-psd.mp4" },
   { id: "design-model-file", category: "design", title: "生成模型文件", description: "以齿轮组参考图为例，展示从识别参考图、构建空间点云到生成三维模型的过程，生成的文件可在 Blender 中打开并继续编辑。", poster: "assets/posters/design-model-file.jpg", videoPath: "assets/videos/design-model-file.mp4" },
@@ -1104,7 +1121,7 @@ const allCaseCards = [...randomPreviewCards, ...remainingCaseCards];
 let displayedCaseCards = originalCaseCards;
 const businessCases = cases.filter(item => item.type !== "interactive");
 document.querySelectorAll("[data-filter]").forEach(filter => {
-  const count = filter.querySelector("span");
+  const count = filter.querySelector("span:not(.glass-label):not([data-glass-highlight])");
   if (count) {
     const category = filter.dataset.filter;
     count.textContent = category === "all" ? businessCases.length :

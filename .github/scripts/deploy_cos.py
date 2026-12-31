@@ -8,7 +8,7 @@ from pathlib import Path
 from qcloud_cos import CosConfig, CosS3Client
 
 ROOT_FILES = (
-    "index.html", "styles.css", "app.js", "media-data.js", "video-parts.js",
+    "index.html", "styles.css", "glass-controls.css", "app.js", "media-data.js", "video-parts.js",
     "stream-data.js", "stream-player.js", "slide-motion-data.js",
 )
 MIME = {
