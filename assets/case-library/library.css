@@ -168,7 +168,6 @@ button.case-library-title {
     line-height:1;
   }
   .library-home span { font-size:18px; }
-  .lc-hd .library-home:hover { background:var(--mint); }
   .library-home:focus-visible { outline:2px solid var(--mint); outline-offset:4px; }
   #directory-panel { max-height:calc(100dvh - var(--bar-height) - 12px); }
 }
@@ -201,3 +200,65 @@ button.case-library-title {
   .lc-hd .library-home { padding:0 10px; }
   .lc-hd .library-home span { display:none; }
 }
+
+/* Theme follows the setting on the showcase homepage. */
+html[data-theme] {
+  color-scheme:dark;
+  --library-bar:#101011;
+  --library-text:#faf9f6;
+  --library-accent:#e2b77d;
+}
+html[data-theme="light"] {
+  color-scheme:light;
+  --library-bar:#fff;
+  --library-text:#171719;
+  --library-accent:#916128;
+}
+html[data-theme] .lc-hd {
+  background:color-mix(in srgb,var(--library-bar) 76%,transparent);
+  color:var(--library-text);
+  -webkit-backdrop-filter:blur(22px) saturate(145%);
+  backdrop-filter:blur(22px) saturate(145%);
+}
+html[data-theme] .lc-hd > .wrap {gap:14px}
+html[data-theme] #chapter-nav .category-icon {display:none}
+html[data-theme] .lc-hd .case-library-title {color:var(--library-text)}
+html[data-theme] .lc-hd #chapter-nav {
+  gap:0;
+  margin-inline-start:auto;
+  padding:4px;
+  border-radius:999px;
+  background:var(--glass-tray);
+  color:var(--library-text);
+}
+html[data-theme] .lc-hd #chapter-nav a {
+  position:relative;
+  line-height:38px;
+  font-weight:500;
+  padding-inline:clamp(10px,1.05vw,16px);
+  border:0;
+  border-radius:999px;
+}
+html[data-theme] .lc-hd #chapter-nav a:is(:hover,.active) {color:var(--library-accent)}
+html[data-theme] .lc-hd .library-home {
+  padding-inline:19px;
+  gap:10px;
+  font-weight:650;
+}
+@media (min-width:1051px) {
+  html[data-theme] .lc-hd #chapter-nav {overflow:visible;font-size:14px}
+}
+@media (max-width:680px) {
+  html[data-theme] .lc-hd > .wrap {gap:4px 0}
+  html[data-theme] .lc-hd #chapter-nav {
+    width:100%;
+    margin:0;
+    padding:3px 4px;
+  }
+  html[data-theme] .lc-hd #chapter-nav a {line-height:30px}
+  html[data-theme] .lc-hd .library-home {padding-inline:12px}
+}
+html[data-theme="light"] .lc-hd .lc-logo-dark,
+html[data-theme="dark"] .lc-hd .lc-logo-light {display:none}
+html[data-theme="light"] .lc-hd .lc-logo-light,
+html[data-theme="dark"] .lc-hd .lc-logo-dark {display:block}
