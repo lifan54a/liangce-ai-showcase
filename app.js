@@ -1120,6 +1120,8 @@ while (randomPreviewCards.length < casePreviewLimit && remainingCaseCards.length
 const allCaseCards = [...randomPreviewCards, ...remainingCaseCards];
 let displayedCaseCards = originalCaseCards;
 const businessCases = cases.filter(item => item.type !== "interactive");
+const businessVideoTotal = document.querySelector("[data-business-video-total]");
+if (businessVideoTotal) businessVideoTotal.textContent = businessCases.length;
 document.querySelectorAll("[data-filter]").forEach(filter => {
   const count = filter.querySelector("span:not(.glass-label):not([data-glass-highlight])");
   if (count) {
